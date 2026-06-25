@@ -4,10 +4,11 @@
 import { Constants } from '../common/index'
 import { Attraction } from '../models/index'
 import { DataStorage, DateUtil } from '../utils/index'
-import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog } from './index'
+import { Card, CuteButton, CuteInput, CuteDatePicker, CuteLocationPicker, EmptyState, ConfirmDialog } from './index'
 
 @Component
 export struct AttractionPage {
+  @Prop isCompactMode: boolean = false
   @State attractions: Attraction[] = []
   @State isEditing: boolean = false
   @State editingItem: Attraction | null = null
@@ -43,8 +44,13 @@ export struct AttractionPage {
     await this.loadData()
   }
   
+  async aboutToReappear() {
+    await this.loadData()
+  }
+  
   async loadData() {
-    this.attractions = await this.dataStorage.getAttractions()
+    const data = await this.dataStorage.getAttractions()
+    this.attractions = [...data]
   }
   
   showEditDialog(item: Attraction) {
@@ -67,15 +73,15 @@ export struct AttractionPage {
     this.formRating = 0
     this.editingItem = null
     this.isEditing = false
+    this.showAddDialog = false
   }
   
   async saveAttraction() {
-    if (!this.formName || !this.formLocation) {
+    if (!this.formName) {
       return
     }
     
     if (this.editingItem) {
-      // 编辑
       const index = this.attractions.findIndex(item => item.id === this.editingItem!.id)
       if (index !== -1) {
         this.attractions[index].name = this.formName
@@ -86,7 +92,6 @@ export struct AttractionPage {
         this.attractions[index].rating = this.formRating
       }
     } else {
-      // 新增
       const newItem = new Attraction(
         '',
         '',
@@ -102,6 +107,7 @@ export struct AttractionPage {
       this.attractions.push(newItem)
     }
     
+    this.attractions = [...this.attractions]
     await this.dataStorage.saveAttractions(this.attractions)
     this.resetForm()
   }
@@ -121,6 +127,7 @@ export struct AttractionPage {
     const index = this.attractions.findIndex(item => item.id === id)
     if (index !== -1) {
       this.attractions[index].isVisited = !this.attractions[index].isVisited
+      this.attractions = [...this.attractions]
       await this.dataStorage.saveAttractions(this.attractions)
     }
   }
@@ -293,10 +300,8 @@ export struct AttractionPage {
             .width('100%')
             .margin({ bottom: Constants.SPACING.XS })
           
-          CuteInput({
-            value: $formLocation,
-            placeholder: '例如：京都市东山区',
-            emoji: '📍'
+          CuteLocationPicker({
+            selectedLocation: $formLocation
           })
         }
         .width('100%')
@@ -353,10 +358,8 @@ export struct AttractionPage {
             .width('100%')
             .margin({ bottom: Constants.SPACING.XS })
           
-          CuteInput({
-            value: $formVisitDate,
-            placeholder: 'YYYY-MM-DD',
-            emoji: '📅'
+          CuteDatePicker({
+            selectedDate: $formVisitDate
           })
         }
         .width('100%')
@@ -427,18 +430,24 @@ export struct AttractionPage {
         // 标题栏
         Row() {
           Text(Constants.EMOJI.ATTRACTION)
-            .fontSize(32)
+            .fontSize(this.isCompactMode ? 24 : 32)
           
           Text('景点收藏')
-            .fontSize(Constants.FONT_SIZE.XXL)
+            .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
             .fontColor(Constants.COLORS.TEXT_PRIMARY)
             .fontWeight(FontWeight.Bold)
             .margin({ left: Constants.SPACING.SM })
           
           Blank()
           
+          if (!this.isCompactMode) {
+            Text('🌸')
+              .fontSize(20)
+              .opacity(0.6)
+          }
+          
           CuteButton({
-            text: '添加',
+            text: this.isCompactMode ? '+' : '添加',
             emoji: Constants.EMOJI.ADD,
             type: 'primary',
             btnSize: 'small',
@@ -448,10 +457,10 @@ export struct AttractionPage {
           })
         }
         .width('100%')
-        .padding(Constants.SPACING.MD)
-        .backgroundColor(Constants.COLORS.CARD_BG)
-        .borderRadius(Constants.RADIUS.LARGE)
-        .margin({ bottom: Constants.SPACING.MD })
+        .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+        .backgroundColor(this.isCompactMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
+        .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
+        .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
         
         // 内容区域
         if (this.attractions.length === 0) {
@@ -476,7 +485,7 @@ export struct AttractionPage {
               ListItem() {
                 this.AttractionCard(item)
               }
-              .margin({ bottom: Constants.SPACING.MD })
+              .margin({ bottom: this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.MD })
             })
           }
           .width('100%')
@@ -486,13 +495,16 @@ export struct AttractionPage {
       }
       .width('100%')
       .height('100%')
-      .padding(Constants.SPACING.MD)
+      .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
       
       // 添加/编辑弹窗
       if (this.showAddDialog || this.isEditing) {
         Column() {
           Blank()
-          this.AddEditDialog()
+          Column() {
+            this.AddEditDialog()
+          }
+          .onClick(() => {})
           Blank()
         }
         .width('100%')

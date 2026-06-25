@@ -12,6 +12,7 @@ import image from '@ohos.multimedia.image'
 
 @Component
 export struct AlbumPage {
+  @Prop isCompactMode: boolean = false
   @State photos: Photo[] = []
   @State isEditing: boolean = false
   @State editingItem: Photo | null = null
@@ -43,8 +44,13 @@ export struct AlbumPage {
     await this.loadData()
   }
   
+  async aboutToReappear() {
+    await this.loadData()
+  }
+  
   async loadData() {
-    this.photos = await this.dataStorage.getPhotos()
+    const data = await this.dataStorage.getPhotos()
+    this.photos = [...data]
   }
   
   // 从系统相册选择照片
@@ -130,6 +136,7 @@ export struct AlbumPage {
       const index = this.photos.findIndex(item => item.id === this.editingItem!.id)
       if (index !== -1) {
         this.photos[index].note = this.formNote
+        this.photos = [...this.photos]
         await this.dataStorage.savePhotos(this.photos)
       }
     }
@@ -362,18 +369,24 @@ export struct AlbumPage {
           // 标题栏
           Row() {
             Text(Constants.EMOJI.ALBUM)
-              .fontSize(32)
+              .fontSize(this.isCompactMode ? 24 : 32)
             
             Text('旅行相册')
-              .fontSize(Constants.FONT_SIZE.XXL)
+              .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
               .fontColor(Constants.COLORS.TEXT_PRIMARY)
               .fontWeight(FontWeight.Bold)
               .margin({ left: Constants.SPACING.SM })
             
             Blank()
             
+            if (!this.isCompactMode) {
+              Text('🖼️')
+                .fontSize(20)
+                .opacity(0.6)
+            }
+            
             CuteButton({
-              text: '添加',
+              text: this.isCompactMode ? '+' : '添加',
               emoji: Constants.EMOJI.CAMERA,
               type: 'primary',
               btnSize: 'small',
@@ -383,10 +396,10 @@ export struct AlbumPage {
             })
           }
           .width('100%')
-          .padding(Constants.SPACING.MD)
-          .backgroundColor(Constants.COLORS.CARD_BG)
-          .borderRadius(Constants.RADIUS.LARGE)
-          .margin({ bottom: Constants.SPACING.MD })
+          .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+          .backgroundColor(this.isCompactMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
+          .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
+          .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
           
           // 内容区域
           if (this.photos.length === 0) {
@@ -414,9 +427,9 @@ export struct AlbumPage {
                 }
               })
             }
-            .columnsTemplate('1fr 1fr 1fr')
-            .rowsGap(Constants.SPACING.SM)
-            .columnsGap(Constants.SPACING.SM)
+            .columnsTemplate(this.isCompactMode ? '1fr 1fr 1fr 1fr' : '1fr 1fr 1fr')
+            .rowsGap(this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.SM)
+            .columnsGap(this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.SM)
             .width('100%')
             .layoutWeight(1)
             .padding({ bottom: Constants.SPACING.MD })
@@ -424,7 +437,7 @@ export struct AlbumPage {
         }
         .width('100%')
         .height('100%')
-        .padding(Constants.SPACING.MD)
+        .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
       }
       
       // 编辑备注弹窗

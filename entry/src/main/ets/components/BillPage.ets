@@ -4,7 +4,7 @@
 import { Constants } from '../common/index'
 import { Bill } from '../models/index'
 import { DataStorage, DateUtil } from '../utils/index'
-import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog } from './index'
+import { Card, CuteButton, CuteInput, CuteDatePicker, EmptyState, ConfirmDialog } from './index'
 
 // 分类项接口
 interface CategoryItem {
@@ -15,6 +15,7 @@ interface CategoryItem {
 
 @Component
 export struct BillPage {
+  @Prop isCompactMode: boolean = false
   @State bills: Bill[] = []
   @State isEditing: boolean = false
   @State editingItem: Bill | null = null
@@ -58,8 +59,13 @@ export struct BillPage {
     await this.loadData()
   }
   
+  async aboutToReappear() {
+    await this.loadData()
+  }
+  
   async loadData() {
-    this.bills = await this.dataStorage.getBills()
+    const data = await this.dataStorage.getBills()
+    this.bills = [...data]
   }
   
   showEditDialog(item: Bill) {
@@ -80,6 +86,7 @@ export struct BillPage {
     this.selectedCategory = 'other'
     this.editingItem = null
     this.isEditing = false
+    this.showAddDialog = false
   }
   
   async saveBill() {
@@ -93,7 +100,6 @@ export struct BillPage {
     }
     
     if (this.editingItem) {
-      // 编辑
       const index = this.bills.findIndex(item => item.id === this.editingItem!.id)
       if (index !== -1) {
         this.bills[index].title = this.formTitle
@@ -103,7 +109,6 @@ export struct BillPage {
         this.bills[index].note = this.formNote
       }
     } else {
-      // 新增
       const newItem = new Bill(
         '',
         '',
@@ -116,6 +121,7 @@ export struct BillPage {
       this.bills.push(newItem)
     }
     
+    this.bills = [...this.bills]
     await this.dataStorage.saveBills(this.bills)
     this.resetForm()
   }
@@ -315,10 +321,8 @@ export struct BillPage {
             .width('100%')
             .margin({ bottom: Constants.SPACING.XS })
           
-          CuteInput({
-            value: $formDate,
-            placeholder: 'YYYY-MM-DD',
-            emoji: '📅'
+          CuteDatePicker({
+            selectedDate: $formDate
           })
         }
         .width('100%')
@@ -389,18 +393,24 @@ export struct BillPage {
         // 标题栏
         Row() {
           Text(Constants.EMOJI.BILL)
-            .fontSize(32)
+            .fontSize(this.isCompactMode ? 24 : 32)
           
           Text('旅行账单')
-            .fontSize(Constants.FONT_SIZE.XXL)
+            .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
             .fontColor(Constants.COLORS.TEXT_PRIMARY)
             .fontWeight(FontWeight.Bold)
             .margin({ left: Constants.SPACING.SM })
           
           Blank()
           
+          if (!this.isCompactMode) {
+            Text('💰')
+              .fontSize(20)
+              .opacity(0.6)
+          }
+          
           CuteButton({
-            text: '添加',
+            text: this.isCompactMode ? '+' : '添加',
             emoji: Constants.EMOJI.ADD,
             type: 'primary',
             btnSize: 'small',
@@ -410,36 +420,36 @@ export struct BillPage {
           })
         }
         .width('100%')
-        .padding(Constants.SPACING.MD)
-        .backgroundColor(Constants.COLORS.CARD_BG)
-        .borderRadius(Constants.RADIUS.LARGE)
-        .margin({ bottom: Constants.SPACING.MD })
+        .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+        .backgroundColor(this.isCompactMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
+        .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
+        .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
         
         // 总计卡片
         if (this.bills.length > 0) {
           Column() {
             Row() {
               Text('💰')
-                .fontSize(24)
+                .fontSize(this.isCompactMode ? 18 : 24)
               Text('总支出')
-                .fontSize(Constants.FONT_SIZE.MD)
+                .fontSize(this.isCompactMode ? Constants.FONT_SIZE.SM : Constants.FONT_SIZE.MD)
                 .fontColor(Constants.COLORS.TEXT_SECONDARY)
                 .margin({ left: Constants.SPACING.SM })
               
               Blank()
               
               Text(`¥${this.getTotalAmount().toFixed(2)}`)
-                .fontSize(Constants.FONT_SIZE.XXL)
+                .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
                 .fontColor(Constants.COLORS.ERROR)
                 .fontWeight(FontWeight.Bold)
             }
             .width('100%')
           }
           .width('100%')
-          .padding(Constants.SPACING.MD)
+          .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
           .backgroundColor(Constants.COLORS.WARNING)
-          .borderRadius(Constants.RADIUS.LARGE)
-          .margin({ bottom: Constants.SPACING.MD })
+          .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
+          .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
         }
         
         // 内容区域
@@ -465,7 +475,7 @@ export struct BillPage {
               ListItem() {
                 this.BillCard(item)
               }
-              .margin({ bottom: Constants.SPACING.SM })
+              .margin({ bottom: this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.SM })
             })
           }
           .width('100%')
@@ -475,13 +485,16 @@ export struct BillPage {
       }
       .width('100%')
       .height('100%')
-      .padding(Constants.SPACING.MD)
+      .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
       
       // 添加/编辑弹窗
       if (this.showAddDialog || this.isEditing) {
         Column() {
           Blank()
-          this.AddEditDialog()
+          Column() {
+            this.AddEditDialog()
+          }
+          .onClick(() => {})
           Blank()
         }
         .width('100%')

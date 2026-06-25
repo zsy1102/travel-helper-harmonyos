@@ -4,10 +4,11 @@
 import { Constants } from '../common/index'
 import { Itinerary } from '../models/index'
 import { DataStorage, DateUtil } from '../utils/index'
-import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog } from './index'
+import { Card, CuteButton, CuteInput, CuteDatePicker, CuteHeaderDecoration, EmptyState, ConfirmDialog } from './index'
 
 @Component
 export struct ItineraryPage {
+  @Prop isCompactMode: boolean = false
   @State itineraries: Itinerary[] = []
   @State isEditing: boolean = false
   @State editingItem: Itinerary | null = null
@@ -42,8 +43,13 @@ export struct ItineraryPage {
     await this.loadData()
   }
   
+  async aboutToReappear() {
+    await this.loadData()
+  }
+  
   async loadData() {
-    this.itineraries = await this.dataStorage.getItineraries()
+    const data = await this.dataStorage.getItineraries()
+    this.itineraries = [...data]
   }
   
   showEditDialog(item: Itinerary) {
@@ -64,6 +70,7 @@ export struct ItineraryPage {
     this.formDescription = ''
     this.editingItem = null
     this.isEditing = false
+    this.showAddDialog = false
   }
   
   async saveItinerary() {
@@ -72,7 +79,6 @@ export struct ItineraryPage {
     }
     
     if (this.editingItem) {
-      // 编辑
       const index = this.itineraries.findIndex(item => item.id === this.editingItem!.id)
       if (index !== -1) {
         this.itineraries[index].title = this.formTitle
@@ -83,7 +89,6 @@ export struct ItineraryPage {
         this.itineraries[index].updatedAt = Date.now()
       }
     } else {
-      // 新增
       const newItem = new Itinerary(
         '',
         this.formTitle,
@@ -95,6 +100,7 @@ export struct ItineraryPage {
       this.itineraries.push(newItem)
     }
     
+    this.itineraries = [...this.itineraries]
     await this.dataStorage.saveItineraries(this.itineraries)
     this.resetForm()
   }
@@ -273,10 +279,8 @@ export struct ItineraryPage {
               .width('100%')
               .margin({ bottom: Constants.SPACING.XS })
             
-            CuteInput({
-              value: $formStartDate,
-              placeholder: 'YYYY-MM-DD',
-              emoji: '📅'
+            CuteDatePicker({
+              selectedDate: $formStartDate
             })
           }
           .layoutWeight(1)
@@ -291,10 +295,8 @@ export struct ItineraryPage {
               .width('100%')
               .margin({ bottom: Constants.SPACING.XS })
             
-            CuteInput({
-              value: $formEndDate,
-              placeholder: 'YYYY-MM-DD',
-              emoji: '📅'
+            CuteDatePicker({
+              selectedDate: $formEndDate
             })
           }
           .layoutWeight(1)
@@ -367,31 +369,37 @@ export struct ItineraryPage {
         // 标题栏
         Row() {
           Text(Constants.EMOJI.ITINERARY)
-            .fontSize(32)
+            .fontSize(this.isCompactMode ? 24 : 32)
           
           Text('我的行程')
-            .fontSize(Constants.FONT_SIZE.XXL)
+            .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
             .fontColor(Constants.COLORS.TEXT_PRIMARY)
             .fontWeight(FontWeight.Bold)
             .margin({ left: Constants.SPACING.SM })
           
           Blank()
           
+          if (!this.isCompactMode) {
+            Text('🌍')
+              .fontSize(20)
+              .opacity(0.6)
+          }
+          
           CuteButton({
-            text: '新建',
+            text: this.isCompactMode ? '+' : '新建',
             emoji: Constants.EMOJI.ADD,
             type: 'primary',
-            btnSize: 'small',
+            btnSize: this.isCompactMode ? 'small' : 'small',
             onBtnClick: () => {
               this.showAddDialog = true
             }
           })
         }
         .width('100%')
-        .padding(Constants.SPACING.MD)
-        .backgroundColor(Constants.COLORS.CARD_BG)
-        .borderRadius(Constants.RADIUS.LARGE)
-        .margin({ bottom: Constants.SPACING.MD })
+        .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+        .backgroundColor(this.isCompactMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
+        .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
+        .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
         
         // 内容区域
         if (this.itineraries.length === 0) {
@@ -416,7 +424,7 @@ export struct ItineraryPage {
               ListItem() {
                 this.ItineraryCard(item)
               }
-              .margin({ bottom: Constants.SPACING.MD })
+              .margin({ bottom: this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.MD })
             })
           }
           .width('100%')
@@ -426,13 +434,16 @@ export struct ItineraryPage {
       }
       .width('100%')
       .height('100%')
-      .padding(Constants.SPACING.MD)
+      .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
       
       // 添加/编辑弹窗
       if (this.showAddDialog || this.isEditing) {
         Column() {
           Blank()
-          this.AddEditDialog()
+          Column() {
+            this.AddEditDialog()
+          }
+          .onClick(() => {})
           Blank()
         }
         .width('100%')

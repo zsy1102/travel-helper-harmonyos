@@ -15,6 +15,7 @@ interface LuggageCategoryItem {
 
 @Component
 export struct LuggagePage {
+  @Prop isCompactMode: boolean = false
   @State luggageItems: LuggageItem[] = []
   @State isEditing: boolean = false
   @State editingItem: LuggageItem | null = null
@@ -56,8 +57,13 @@ export struct LuggagePage {
     await this.loadData()
   }
   
+  async aboutToReappear() {
+    await this.loadData()
+  }
+  
   async loadData() {
-    this.luggageItems = await this.dataStorage.getLuggageItems()
+    const data = await this.dataStorage.getLuggageItems()
+    this.luggageItems = [...data]
   }
   
   showEditDialog(item: LuggageItem) {
@@ -76,6 +82,7 @@ export struct LuggagePage {
     this.selectedCategory = 'other'
     this.editingItem = null
     this.isEditing = false
+    this.showAddDialog = false
   }
   
   async saveItem() {
@@ -89,7 +96,6 @@ export struct LuggagePage {
     }
     
     if (this.editingItem) {
-      // 编辑
       const index = this.luggageItems.findIndex(item => item.id === this.editingItem!.id)
       if (index !== -1) {
         this.luggageItems[index].name = this.formName
@@ -98,7 +104,6 @@ export struct LuggagePage {
         this.luggageItems[index].note = this.formNote
       }
     } else {
-      // 新增
       const newItem = new LuggageItem(
         '',
         '',
@@ -111,6 +116,7 @@ export struct LuggagePage {
       this.luggageItems.push(newItem)
     }
     
+    this.luggageItems = [...this.luggageItems]
     await this.dataStorage.saveLuggageItems(this.luggageItems)
     this.resetForm()
   }
@@ -130,6 +136,7 @@ export struct LuggagePage {
     const index = this.luggageItems.findIndex(item => item.id === id)
     if (index !== -1) {
       this.luggageItems[index].isPacked = !this.luggageItems[index].isPacked
+      this.luggageItems = [...this.luggageItems]
       await this.dataStorage.saveLuggageItems(this.luggageItems)
     }
   }
@@ -375,18 +382,24 @@ export struct LuggagePage {
         // 标题栏
         Row() {
           Text(Constants.EMOJI.LUGGAGE)
-            .fontSize(32)
+            .fontSize(this.isCompactMode ? 24 : 32)
           
           Text('行李清单')
-            .fontSize(Constants.FONT_SIZE.XXL)
+            .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
             .fontColor(Constants.COLORS.TEXT_PRIMARY)
             .fontWeight(FontWeight.Bold)
             .margin({ left: Constants.SPACING.SM })
           
           Blank()
           
+          if (!this.isCompactMode) {
+            Text('👜')
+              .fontSize(20)
+              .opacity(0.6)
+          }
+          
           CuteButton({
-            text: '添加',
+            text: this.isCompactMode ? '+' : '添加',
             emoji: Constants.EMOJI.ADD,
             type: 'primary',
             btnSize: 'small',
@@ -396,26 +409,26 @@ export struct LuggagePage {
           })
         }
         .width('100%')
-        .padding(Constants.SPACING.MD)
-        .backgroundColor(Constants.COLORS.CARD_BG)
-        .borderRadius(Constants.RADIUS.LARGE)
-        .margin({ bottom: Constants.SPACING.MD })
+        .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+        .backgroundColor(this.isCompactMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
+        .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
+        .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
         
         // 进度卡片
         if (this.luggageItems.length > 0) {
           Column() {
             Row() {
               Text('🧳')
-                .fontSize(24)
+                .fontSize(this.isCompactMode ? 18 : 24)
               Text('打包进度')
-                .fontSize(Constants.FONT_SIZE.MD)
+                .fontSize(this.isCompactMode ? Constants.FONT_SIZE.SM : Constants.FONT_SIZE.MD)
                 .fontColor(Constants.COLORS.TEXT_SECONDARY)
                 .margin({ left: Constants.SPACING.SM })
               
               Blank()
               
               Text(`${this.getPackedCount()}/${this.getTotalCount()}`)
-                .fontSize(Constants.FONT_SIZE.LG)
+                .fontSize(this.isCompactMode ? Constants.FONT_SIZE.MD : Constants.FONT_SIZE.LG)
                 .fontColor(Constants.COLORS.SECONDARY)
                 .fontWeight(FontWeight.Bold)
             }
@@ -430,16 +443,16 @@ export struct LuggagePage {
                 .borderRadius(Constants.RADIUS.SMALL)
             }
             .width('100%')
-            .height(8)
+            .height(this.isCompactMode ? 6 : 8)
             .backgroundColor(Constants.COLORS.BACKGROUND)
             .borderRadius(Constants.RADIUS.SMALL)
-            .margin({ top: Constants.SPACING.SM })
+            .margin({ top: Constants.SPACING.XS })
           }
           .width('100%')
-          .padding(Constants.SPACING.MD)
+          .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
           .backgroundColor(Constants.COLORS.INFO)
-          .borderRadius(Constants.RADIUS.LARGE)
-          .margin({ bottom: Constants.SPACING.MD })
+          .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
+          .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
         }
         
         // 内容区域
@@ -465,7 +478,7 @@ export struct LuggagePage {
               ListItem() {
                 this.LuggageCard(item)
               }
-              .margin({ bottom: Constants.SPACING.SM })
+              .margin({ bottom: this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.SM })
             })
           }
           .width('100%')
@@ -475,13 +488,16 @@ export struct LuggagePage {
       }
       .width('100%')
       .height('100%')
-      .padding(Constants.SPACING.MD)
+      .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
       
       // 添加/编辑弹窗
       if (this.showAddDialog || this.isEditing) {
         Column() {
           Blank()
-          this.AddEditDialog()
+          Column() {
+            this.AddEditDialog()
+          }
+          .onClick(() => {})
           Blank()
         }
         .width('100%')

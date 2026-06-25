@@ -12,7 +12,7 @@ export struct ConfirmDialog {
   @Prop cancelText: string = '取消'
   onConfirm: () => void = () => {}
   onCancel: () => void = () => {}
-  controller: CustomDialogController
+  controller: CustomDialogController = new CustomDialogController({ builder: this })
   
   @State private scaleValue: number = 0.8
   
@@ -95,6 +95,7 @@ export struct ConfirmDialog {
       .padding({ left: Constants.SPACING.LG, right: Constants.SPACING.LG, bottom: Constants.SPACING.LG })
     }
     .width('80%')
+    .padding(Constants.SPACING.LG)
     .backgroundColor(Constants.COLORS.CARD_BG)
     .borderRadius(Constants.RADIUS.XLARGE)
     .shadow({
