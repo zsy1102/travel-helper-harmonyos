@@ -45,6 +45,7 @@ export struct BillPage {
   })
   
   @State deleteItemId: string = ''
+  @State selectedIds: string[] = []
   
   private categories: CategoryItem[] = [
     { value: 'food', emoji: '🍜', label: '餐饮' },
@@ -66,6 +67,7 @@ export struct BillPage {
   async loadData() {
     const data = await this.dataStorage.getBills()
     this.bills = [...data]
+    this.selectedIds = this.bills.map(item => item.id)
   }
   
   showEditDialog(item: Bill) {
@@ -138,7 +140,31 @@ export struct BillPage {
   }
   
   getTotalAmount(): number {
-    return this.bills.reduce((sum, item) => sum + item.amount, 0)
+    return this.bills
+      .filter(item => this.selectedIds.includes(item.id))
+      .reduce((sum, item) => sum + item.amount, 0)
+  }
+  
+  toggleSelect(id: string) {
+    const index = this.selectedIds.indexOf(id)
+    if (index !== -1) {
+      this.selectedIds.splice(index, 1)
+    } else {
+      this.selectedIds.push(id)
+    }
+    this.selectedIds = [...this.selectedIds]
+  }
+  
+  selectAll() {
+    this.selectedIds = this.bills.map(item => item.id)
+  }
+  
+  deselectAll() {
+    this.selectedIds = []
+  }
+  
+  isAllSelected(): boolean {
+    return this.bills.length > 0 && this.selectedIds.length === this.bills.length
   }
   
   getCategoryTotal(category: string): number {
@@ -150,6 +176,25 @@ export struct BillPage {
   @Builder
   BillCard(item: Bill) {
     Row() {
+      // 勾选框
+      Column() {
+        if (this.selectedIds.includes(item.id)) {
+          Text('✅')
+            .fontSize(22)
+        } else {
+          Text('⬜')
+            .fontSize(22)
+        }
+      }
+      .width(36)
+      .height(36)
+      .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Center)
+      .margin({ right: Constants.SPACING.SM })
+      .onClick(() => {
+        this.toggleSelect(item.id)
+      })
+      
       // 分类图标
       Text(item.getCategoryEmoji())
         .fontSize(32)
@@ -218,7 +263,7 @@ export struct BillPage {
     }
     .width('100%')
     .padding(Constants.SPACING.MD)
-    .backgroundColor(Constants.COLORS.CARD_BG)
+    .backgroundColor(this.selectedIds.includes(item.id) ? Constants.COLORS.PRIMARY_LIGHT : Constants.COLORS.CARD_BG)
     .borderRadius(Constants.RADIUS.LARGE)
     .shadow({
       radius: Constants.SHADOW.SMALL.radius,
@@ -444,6 +489,32 @@ export struct BillPage {
                 .fontWeight(FontWeight.Bold)
             }
             .width('100%')
+            
+            Row() {
+              Text(`已选 ${this.selectedIds.length}/${this.bills.length} 项`)
+                .fontSize(Constants.FONT_SIZE.SM)
+                .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              
+              Blank()
+              
+              if (this.isAllSelected()) {
+                Text('取消全选')
+                  .fontSize(Constants.FONT_SIZE.SM)
+                  .fontColor(Constants.COLORS.PRIMARY)
+                  .onClick(() => {
+                    this.deselectAll()
+                  })
+              } else {
+                Text('全选')
+                  .fontSize(Constants.FONT_SIZE.SM)
+                  .fontColor(Constants.COLORS.PRIMARY)
+                  .onClick(() => {
+                    this.selectAll()
+                  })
+              }
+            }
+            .width('100%')
+            .margin({ top: Constants.SPACING.XS })
           }
           .width('100%')
           .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
