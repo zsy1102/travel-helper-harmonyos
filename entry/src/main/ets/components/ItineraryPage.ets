@@ -4,13 +4,12 @@
 import { Constants } from '../common/index'
 import { Itinerary } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, CuteDatePicker, CuteHeaderDecoration, EmptyState, ConfirmDialog } from './index'
+import { Card, CuteButton, CuteInput, CuteDatePicker, CuteHeaderDecoration, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
 
 @Component
 export struct ItineraryPage {
   @Prop isSeniorMode: boolean = false
-  @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
-  @State private themeRefreshKey: number = 0
+  @Prop currentTheme: ThemeType = 'hellokitty'
   @State itineraries: Itinerary[] = []
   @State isEditing: boolean = false
   @State editingItem: Itinerary | null = null
@@ -419,6 +418,10 @@ export struct ItineraryPage {
               .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
             Blank()
+            
+            if (!this.isSeniorMode) {
+              ThemeDecoration({ currentTheme: this.currentTheme })
+            }
             
             if (!this.isSeniorMode) {
               Text('🌍')

@@ -4,7 +4,7 @@
 import { Constants } from '../common/index'
 import { LuggageItem } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog } from './index'
+import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
 
 // 分类项接口
 interface LuggageCategoryItem {
@@ -414,6 +414,10 @@ export struct LuggagePage {
               .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
             Blank()
+            
+            if (!this.isSeniorMode) {
+              ThemeDecoration({ currentTheme: this.currentTheme })
+            }
             
             if (!this.isSeniorMode) {
               Text('👜')

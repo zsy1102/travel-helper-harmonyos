@@ -4,7 +4,7 @@
 import { Constants } from '../common/index'
 import { Bill } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, CuteDatePicker, EmptyState, ConfirmDialog } from './index'
+import { Card, CuteButton, CuteInput, CuteDatePicker, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
 
 interface CategoryItem {
   value: string
@@ -460,6 +460,10 @@ export struct BillPage {
               .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
             Blank()
+            
+            if (!this.isSeniorMode) {
+              ThemeDecoration({ currentTheme: this.currentTheme })
+            }
             
             if (!this.isSeniorMode) {
               Text('💰')

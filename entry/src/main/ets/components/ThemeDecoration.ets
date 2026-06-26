@@ -1,7 +1,7 @@
 /**
- * 主题装饰组件 - 根据当前主题显示卡通形象
- * HelloKitty模式：显示Hello Kitty相关图案
- * 蜡笔小新模式：显示蜡笔小新相关图案
+ * 主题装饰组件 - 根据当前主题显示卡通形象图片
+ * HelloKitty模式：显示Hello Kitty卡通图片
+ * 蜡笔小新模式：显示蜡笔小新卡通图片
  */
 import { Constants } from '../common/index'
 import { ThemeType } from '../utils/ThemeManager'
@@ -13,172 +13,60 @@ export struct ThemeDecoration {
   build() {
     Stack() {
       if (this.currentTheme === 'hellokitty') {
-        // Hello Kitty 风格装饰
         Column() {
-          // Hello Kitty 头像
-          Column() {
-            // 蝴蝶结
-            Row() {
-              Text('🎀')
-                .fontSize(20)
-                .rotate({ angle: -15 })
-              Text('🎀')
-                .fontSize(28)
-              Text('🎀')
-                .fontSize(20)
-                .rotate({ angle: 15 })
-            }
-            .margin({ bottom: -8 })
-            
-            // 脸部和耳朵
-            Stack() {
-              // 左耳
-              Text('👂')
-                .fontSize(16)
-                .position({ x: -8, y: 0 })
-                .rotate({ angle: -30 })
-              
-              // 右耳
-              Text('👂')
-                .fontSize(16)
-                .position({ x: 52, y: 0 })
-                .rotate({ angle: 30 })
-              
-              // 脸
-              Column() {
-                // 眼睛
-                Row() {
-                  Text('⚫')
-                    .fontSize(8)
-                  Text('⚫')
-                    .fontSize(8)
-                }
-                .width(50)
-                .justifyContent(FlexAlign.SpaceBetween)
-                .margin({ top: 12 })
-                
-                // 鼻子
-                Text('💛')
-                  .fontSize(10)
-                  .margin({ top: 4 })
-                
-                // 胡须
-                Row() {
-                  Text('〰️')
-                    .fontSize(8)
-                  Text('〰️')
-                    .fontSize(8)
-                }
-                .margin({ top: 2 })
-              }
-              .width(50)
-              .height(45)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(25)
-            }
+          Image('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cute%20white%20cat%20character%20Hello%20Kitty%20with%20red%20bow%20kawaii%20style%20pink%20background%20simple%20cute&image_size=square')
             .width(60)
-            .height(50)
-          }
-          .alignItems(HorizontalAlign.Center)
+            .height(60)
+            .borderRadius(30)
+            .border({ width: 3, color: '#FFB6C1' })
+            .shadow({
+              radius: 8,
+              color: 'rgba(255, 182, 193, 0.5)',
+              offsetX: 0,
+              offsetY: 4
+            })
           
           Text('Hello Kitty')
             .fontSize(10)
-            .fontColor(Constants.COLORS.PRIMARY_DARK)
+            .fontColor('#FF69B4')
             .margin({ top: 4 })
             .fontWeight(FontWeight.Bold)
         }
-        .backgroundColor(Constants.COLORS.SECONDARY_LIGHT)
+        .backgroundColor('#FFF0F5')
         .padding({ top: 8, bottom: 6, left: 12, right: 12 })
-        .borderRadius(Constants.RADIUS.XLARGE)
+        .borderRadius(24)
         .shadow({
-          radius: Constants.SHADOW.MEDIUM.radius,
-          color: Constants.SHADOW.MEDIUM.color,
+          radius: 10,
+          color: 'rgba(255, 182, 193, 0.4)',
           offsetX: 0,
           offsetY: 4
         })
       } else {
-        // 蜡笔小新风格装饰
         Column() {
-          // 蜡笔小新头像
-          Column() {
-            // 头发
-            Row() {
-              Text('〰️')
-                .fontSize(12)
-                .rotate({ angle: -20 })
-              Text('〰️')
-                .fontSize(14)
-              Text('〰️')
-                .fontSize(12)
-                .rotate({ angle: 20 })
-            }
-            .margin({ bottom: -4 })
-            
-            // 脸部
-            Stack() {
-              Column() {
-                // 眉毛（粗粗的）
-                Row() {
-                  Text('▬')
-                    .fontSize(10)
-                    .fontColor('#000000')
-                  Text('▬')
-                    .fontSize(10)
-                    .fontColor('#000000')
-                }
-                .width(50)
-                .justifyContent(FlexAlign.SpaceBetween)
-                .margin({ top: 8 })
-                
-                // 眼睛（大大的）
-                Row() {
-                  Text('⚫')
-                    .fontSize(12)
-                  Text('⚫')
-                    .fontSize(12)
-                }
-                .width(50)
-                .justifyContent(FlexAlign.SpaceBetween)
-                .margin({ top: 4 })
-                
-                // 脸颊红晕
-                Row() {
-                  Text('😊')
-                    .fontSize(8)
-                  Blank()
-                  Text('😊')
-                    .fontSize(8)
-                }
-                .width(50)
-                .margin({ top: 2 })
-                
-                // 嘴巴
-                Text('👄')
-                  .fontSize(10)
-                  .margin({ top: 2 })
-              }
-              .width(50)
-              .height(50)
-              .backgroundColor('#FFE4C4')
-              .borderRadius(25)
-            }
+          Image('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cute%20cartoon%20boy%20shinchan%20character%20yellow%20background%20funny%20expression%20simple%20style&image_size=square')
             .width(60)
-            .height(55)
-          }
-          .alignItems(HorizontalAlign.Center)
+            .height(60)
+            .borderRadius(30)
+            .border({ width: 3, color: '#FFD700' })
+            .shadow({
+              radius: 8,
+              color: 'rgba(255, 215, 0, 0.5)',
+              offsetX: 0,
+              offsetY: 4
+            })
           
           Text('蜡笔小新')
             .fontSize(10)
-            .fontColor(Constants.COLORS.PRIMARY_DARK)
+            .fontColor('#FFA500')
             .margin({ top: 4 })
             .fontWeight(FontWeight.Bold)
         }
-        .backgroundColor(Constants.COLORS.SECONDARY_LIGHT)
+        .backgroundColor('#FFF8DC')
         .padding({ top: 8, bottom: 6, left: 12, right: 12 })
-        .borderRadius(Constants.RADIUS.XLARGE)
+        .borderRadius(24)
         .shadow({
-          radius: Constants.SHADOW.MEDIUM.radius,
-          color: Constants.SHADOW.MEDIUM.color,
+          radius: 10,
+          color: 'rgba(255, 215, 0, 0.4)',
           offsetX: 0,
           offsetY: 4
         })

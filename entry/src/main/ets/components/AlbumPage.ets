@@ -5,7 +5,7 @@
 import { Constants } from '../common/index'
 import { Photo } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog } from './index'
+import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
 import picker from '@ohos.file.picker'
 import fs from '@ohos.file.fs'
 import image from '@ohos.multimedia.image'
@@ -382,6 +382,10 @@ export struct AlbumPage {
                 .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
               
               Blank()
+              
+              if (!this.isSeniorMode) {
+                ThemeDecoration({ currentTheme: this.currentTheme })
+              }
               
               if (!this.isSeniorMode) {
                 Text('🖼️')

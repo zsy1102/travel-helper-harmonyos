@@ -4,7 +4,7 @@
 import { Constants } from '../common/index'
 import { Attraction } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, CuteDatePicker, CuteLocationPicker, EmptyState, ConfirmDialog } from './index'
+import { Card, CuteButton, CuteInput, CuteDatePicker, CuteLocationPicker, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
 
 @Component
 export struct AttractionPage {
@@ -451,6 +451,10 @@ export struct AttractionPage {
               .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
             Blank()
+            
+            if (!this.isSeniorMode) {
+              ThemeDecoration({ currentTheme: this.currentTheme })
+            }
             
             if (!this.isSeniorMode) {
               Text('🌸')
