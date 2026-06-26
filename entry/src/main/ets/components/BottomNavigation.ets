@@ -2,8 +2,8 @@
  * 底部导航栏组件 - 治愈卡通手绘风格
  */
 import { Constants } from '../common/index'
+import { ThemeType } from '../utils/ThemeManager'
 
-// 导航标签项接口
 interface TabItem {
   emoji: string
   label: string
@@ -12,6 +12,8 @@ interface TabItem {
 @Component
 export struct BottomNavigation {
   @Link currentIndex: number
+  isSeniorMode: boolean = false
+  @Prop currentTheme: ThemeType = 'hellokitty'
   onTabChange: (index: number) => void = () => {}
 
   private tabs: TabItem[] = [
@@ -27,17 +29,17 @@ export struct BottomNavigation {
       ForEach(this.tabs, (tab: TabItem, index: number) => {
         Column() {
           Text(tab.emoji)
-            .fontSize(this.currentIndex === index ? 28 : 24)
+            .fontSize(this.isSeniorMode ? (this.currentIndex === index ? 40 : 36) : (this.currentIndex === index ? 28 : 24))
             .animation({
               duration: 200,
               curve: Curve.EaseOut
             })
 
           Text(tab.label)
-            .fontSize(Constants.FONT_SIZE.XS)
+            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.XS)
             .fontColor(this.currentIndex === index ? Constants.COLORS.PRIMARY : Constants.COLORS.TEXT_SECONDARY)
             .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
-            .margin({ top: 4 })
+            .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
         }
         .layoutWeight(1)
         .height('100%')
@@ -54,7 +56,7 @@ export struct BottomNavigation {
       })
     }
     .width('100%')
-    .height(64)
+    .height(this.isSeniorMode ? 96 : 64)
     .backgroundColor(Constants.COLORS.CARD_BG)
     .borderRadius({ topLeft: Constants.RADIUS.XLARGE, topRight: Constants.RADIUS.XLARGE })
     .shadow({

@@ -1,6 +1,9 @@
+import { ThemeManager, ThemeType } from './ThemeManager'
+
 export class AppState {
   private static instance: AppState
-  private _isCompactMode: boolean = false
+  private _isSeniorMode: boolean = false
+  private themeManager = ThemeManager.getInstance()
   
   private constructor() {}
   
@@ -11,16 +14,36 @@ export class AppState {
     return AppState.instance
   }
   
-  get isCompactMode(): boolean {
-    return this._isCompactMode
+  get isSeniorMode(): boolean {
+    return this._isSeniorMode
   }
   
-  set isCompactMode(value: boolean) {
-    this._isCompactMode = value
+  set isSeniorMode(value: boolean) {
+    this._isSeniorMode = value
   }
   
   toggleMode(): boolean {
-    this._isCompactMode = !this._isCompactMode
-    return this._isCompactMode
+    this._isSeniorMode = !this._isSeniorMode
+    return this._isSeniorMode
+  }
+  
+  get currentTheme(): ThemeType {
+    return this.themeManager.currentTheme
+  }
+  
+  set currentTheme(value: ThemeType) {
+    this.themeManager.setTheme(value)
+  }
+  
+  toggleTheme(): ThemeType {
+    return this.themeManager.toggleTheme()
+  }
+  
+  getThemeName(): string {
+    return this.themeManager.getThemeName()
+  }
+  
+  setTheme(type: ThemeType): void {
+    this.themeManager.setTheme(type)
   }
 }

@@ -4,7 +4,7 @@
  */
 import { Constants } from '../common/index'
 import { Photo } from '../models/index'
-import { DataStorage, DateUtil } from '../utils/index'
+import { DataStorage, DateUtil, ThemeType } from '../utils/index'
 import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog } from './index'
 import picker from '@ohos.file.picker'
 import fs from '@ohos.file.fs'
@@ -12,7 +12,9 @@ import image from '@ohos.multimedia.image'
 
 @Component
 export struct AlbumPage {
-  @Prop isCompactMode: boolean = false
+  @Prop isSeniorMode: boolean = false
+  @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @State private themeRefreshKey: number = 0
   @State photos: Photo[] = []
   @State isEditing: boolean = false
   @State editingItem: Photo | null = null
@@ -38,6 +40,10 @@ export struct AlbumPage {
   })
   
   @State deleteItemId: string = ''
+  
+  onThemeChange() {
+    this.themeRefreshKey++
+  }
   
   async aboutToAppear() {
     this.context = getContext(this) as Context
@@ -175,29 +181,27 @@ export struct AlbumPage {
   PhotoGridItem(photo: Photo, index: number) {
     Column() {
       Stack() {
-        // 照片
         Image(photo.uri)
           .width('100%')
           .height('100%')
           .objectFit(ImageFit.Cover)
-          .borderRadius(Constants.RADIUS.MEDIUM)
+          .borderRadius(this.isSeniorMode ? Constants.RADIUS.LARGE : Constants.RADIUS.MEDIUM)
         
-        // 备注
         if (photo.note) {
           Column() {
             Blank()
             Row() {
               Text(photo.note)
-                .fontSize(Constants.FONT_SIZE.XS)
+                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.XS)
                 .fontColor(Constants.COLORS.TEXT_LIGHT)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .backgroundColor('rgba(0, 0, 0, 0.5)')
+                .backgroundColor('rgba(0, 0, 0, 0.6)')
                 .borderRadius(Constants.RADIUS.SMALL)
-                .padding({ left: 4, right: 4, top: 2, bottom: 2 })
+                .padding({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : 4, right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : 4, top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 2, bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 2 })
             }
             .width('100%')
-            .padding(Constants.SPACING.XS)
+            .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.XS)
           }
           .width('100%')
           .height('100%')
@@ -216,13 +220,12 @@ export struct AlbumPage {
   @Builder
   PhotoPreview() {
     Column() {
-      // 顶部操作栏
       Row() {
         CuteButton({
           text: '返回',
           emoji: '←',
           type: 'outline',
-          btnSize: 'small',
+          btnSize: this.isSeniorMode ? 'large' : 'small',
           onBtnClick: () => {
             this.showPreview = false
             this.previewPhoto = null
@@ -235,7 +238,7 @@ export struct AlbumPage {
           text: '备注',
           emoji: '✏️',
           type: 'outline',
-          btnSize: 'small',
+          btnSize: this.isSeniorMode ? 'large' : 'small',
           onBtnClick: () => {
             if (this.previewPhoto) {
               this.showEditDialog(this.previewPhoto)
@@ -247,7 +250,7 @@ export struct AlbumPage {
           text: '删除',
           emoji: '🗑️',
           type: 'outline',
-          btnSize: 'small',
+          btnSize: this.isSeniorMode ? 'large' : 'small',
           onBtnClick: () => {
             if (this.previewPhoto) {
               this.confirmDelete(this.previewPhoto.id)
@@ -256,34 +259,32 @@ export struct AlbumPage {
         })
       }
       .width('100%')
-      .padding(Constants.SPACING.MD)
+      .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD)
       
-      // 照片预览
       if (this.previewPhoto) {
         Column() {
           Image(this.previewPhoto.uri)
             .width('100%')
             .objectFit(ImageFit.Contain)
-            .borderRadius(Constants.RADIUS.LARGE)
+            .borderRadius(this.isSeniorMode ? Constants.RADIUS.XLARGE : Constants.RADIUS.LARGE)
           
-          // 照片信息
           Column() {
             Row() {
               Text(Constants.EMOJI.CALENDAR)
-                .fontSize(16)
+                .fontSize(this.isSeniorMode ? 28 : 16)
               Text(this.previewPhoto.date)
-                .fontSize(Constants.FONT_SIZE.SM)
+                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.SM)
                 .fontColor(Constants.COLORS.TEXT_SECONDARY)
-                .margin({ left: 4 })
+                .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
             }
-            .margin({ bottom: Constants.SPACING.SM })
+            .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
             
             if (this.previewPhoto.note) {
               Row() {
                 Text('💭 ')
-                  .fontSize(16)
+                  .fontSize(this.isSeniorMode ? 28 : 16)
                 Text(this.previewPhoto.note)
-                  .fontSize(Constants.FONT_SIZE.MD)
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.MD)
                   .fontColor(Constants.COLORS.TEXT_PRIMARY)
               }
               .width('100%')
@@ -291,12 +292,12 @@ export struct AlbumPage {
             }
           }
           .width('100%')
-          .padding(Constants.SPACING.MD)
+          .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD)
         }
         .width('100%')
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
-        .padding(Constants.SPACING.MD)
+        .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD)
       }
     }
     .width('100%')
@@ -308,36 +309,41 @@ export struct AlbumPage {
   EditNoteDialog() {
     Column() {
       Text('编辑备注')
-        .fontSize(Constants.FONT_SIZE.XL)
+        .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XL)
         .fontColor(Constants.COLORS.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
-        .margin({ bottom: Constants.SPACING.LG })
+        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
       
       CuteInput({
         value: $formNote,
         placeholder: '为这张照片添加备注~',
-        emoji: '💭'
+        emoji: '💭',
+        isSeniorMode: this.isSeniorMode
       })
       .width('100%')
-      .margin({ bottom: Constants.SPACING.LG })
+      .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
       
       Row() {
         CuteButton({
           text: '取消',
           emoji: Constants.EMOJI.CANCEL,
           type: 'outline',
+          btnSize: this.isSeniorMode ? 'medium' : 'medium',
+          isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.resetForm()
           }
         })
         .layoutWeight(1)
         
-        Blank().width(Constants.SPACING.MD)
+        Blank().width(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
         
         CuteButton({
           text: '保存',
           emoji: Constants.EMOJI.CONFIRM,
           type: 'primary',
+          btnSize: this.isSeniorMode ? 'medium' : 'medium',
+          isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.saveNote()
           }
@@ -346,8 +352,8 @@ export struct AlbumPage {
       }
       .width('100%')
     }
-    .width('80%')
-    .padding(Constants.SPACING.LG)
+    .width(this.isSeniorMode ? '92%' : '80%')
+    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.LG)
     .backgroundColor(Constants.COLORS.CARD_BG)
     .borderRadius(Constants.RADIUS.XLARGE)
     .shadow({
@@ -360,48 +366,62 @@ export struct AlbumPage {
   
   build() {
     Stack() {
-      // 预览模式
       if (this.showPreview && this.previewPhoto) {
         this.PhotoPreview()
       } else {
-        // 正常模式
         Column() {
-          // 标题栏
-          Row() {
-            Text(Constants.EMOJI.ALBUM)
-              .fontSize(this.isCompactMode ? 24 : 32)
-            
-            Text('旅行相册')
-              .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
-              .fontColor(Constants.COLORS.TEXT_PRIMARY)
-              .fontWeight(FontWeight.Bold)
-              .margin({ left: Constants.SPACING.SM })
-            
-            Blank()
-            
-            if (!this.isCompactMode) {
-              Text('🖼️')
-                .fontSize(20)
-                .opacity(0.6)
-            }
-            
-            CuteButton({
-              text: this.isCompactMode ? '+' : '添加',
-              emoji: Constants.EMOJI.CAMERA,
-              type: 'primary',
-              btnSize: 'small',
-              onBtnClick: () => {
-                this.pickPhoto()
+          Column() {
+            Row() {
+              Text(Constants.EMOJI.ALBUM)
+                .fontSize(this.isSeniorMode ? 36 : 32)
+              
+              Text('旅行相册')
+                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XXL)
+                .fontColor(Constants.COLORS.TEXT_PRIMARY)
+                .fontWeight(FontWeight.Bold)
+                .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+              
+              Blank()
+              
+              if (!this.isSeniorMode) {
+                Text('🖼️')
+                  .fontSize(20)
+                  .opacity(0.6)
+                
+                CuteButton({
+                  text: '添加',
+                  emoji: Constants.EMOJI.CAMERA,
+                  type: 'primary',
+                  btnSize: 'small',
+                  onBtnClick: () => {
+                    this.pickPhoto()
+                  }
+                })
               }
-            })
+            }
+            .width('100%')
+            
+            if (this.isSeniorMode) {
+              CuteButton({
+                text: '添加照片',
+                emoji: Constants.EMOJI.CAMERA,
+                type: 'primary',
+                btnSize: 'medium',
+                isSeniorMode: this.isSeniorMode,
+                onBtnClick: () => {
+                  this.pickPhoto()
+                }
+              })
+              .margin({ top: Constants.SENIOR_SPACING.SM })
+            }
           }
           .width('100%')
-          .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
-          .backgroundColor(this.isCompactMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
-          .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
-          .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
+          .alignItems(HorizontalAlign.Center)
+          .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+          .backgroundColor(this.isSeniorMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
+          .borderRadius(this.isSeniorMode ? Constants.RADIUS.MEDIUM : Constants.RADIUS.LARGE)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
           
-          // 内容区域
           if (this.photos.length === 0) {
             Column() {
               Blank()
@@ -410,6 +430,7 @@ export struct AlbumPage {
                 title: '相册是空的',
                 message: '记录你的旅行瞬间吧~',
                 actionText: '添加照片',
+                isSeniorMode: this.isSeniorMode,
                 onAction: () => {
                   this.pickPhoto()
                 }
@@ -419,7 +440,6 @@ export struct AlbumPage {
             .width('100%')
             .layoutWeight(1)
           } else {
-            // 照片网格
             Grid() {
               ForEach(this.photos, (photo: Photo, index: number) => {
                 GridItem() {
@@ -427,20 +447,20 @@ export struct AlbumPage {
                 }
               })
             }
-            .columnsTemplate(this.isCompactMode ? '1fr 1fr 1fr 1fr' : '1fr 1fr 1fr')
-            .rowsGap(this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.SM)
-            .columnsGap(this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.SM)
+            .columnsTemplate(this.isSeniorMode ? '1fr 1fr' : '1fr 1fr 1fr')
+            .rowsGap(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM)
+            .columnsGap(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM)
             .width('100%')
             .layoutWeight(1)
-            .padding({ bottom: Constants.SPACING.MD })
+            .padding({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XL : Constants.SPACING.MD })
           }
         }
         .width('100%')
         .height('100%')
-        .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+        .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+        .key(this.themeRefreshKey.toString())
       }
       
-      // 编辑备注弹窗
       if (this.isEditing) {
         Column() {
           Blank()

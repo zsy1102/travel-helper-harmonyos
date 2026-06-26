@@ -2,6 +2,7 @@
  * 卡片组件 - 治愈卡通手绘风格
  */
 import { Constants } from '../common/index'
+import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 
 @Component
 export struct Card {
@@ -13,6 +14,10 @@ export struct Card {
   @Prop cardShadow: boolean = true
   @Prop enableAnimation: boolean = false
   @BuilderParam content: () => void
+  
+  @Consume('currentColors') currentColors: ColorConfig
+  @Consume('currentRadius') currentRadius: RadiusConfig
+  @Consume('currentShadow') currentShadow: ShadowConfig
   
   @State private scaleValue: number = 1
   
@@ -26,10 +31,10 @@ export struct Card {
     .backgroundColor(this.cardBgColor)
     .borderRadius(this.cardRadius)
     .shadow(this.cardShadow ? {
-      radius: Constants.SHADOW.MEDIUM.radius,
-      color: Constants.SHADOW.MEDIUM.color,
-      offsetX: Constants.SHADOW.MEDIUM.offsetX,
-      offsetY: Constants.SHADOW.MEDIUM.offsetY
+      radius: this.currentShadow.MEDIUM.radius,
+      color: this.currentShadow.MEDIUM.color,
+      offsetX: this.currentShadow.MEDIUM.offsetX,
+      offsetY: this.currentShadow.MEDIUM.offsetY
     } : undefined)
     .scale({ x: this.scaleValue, y: this.scaleValue })
     .animation(this.enableAnimation ? {

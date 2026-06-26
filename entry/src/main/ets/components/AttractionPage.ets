@@ -3,12 +3,14 @@
  */
 import { Constants } from '../common/index'
 import { Attraction } from '../models/index'
-import { DataStorage, DateUtil } from '../utils/index'
+import { DataStorage, DateUtil, ThemeType } from '../utils/index'
 import { Card, CuteButton, CuteInput, CuteDatePicker, CuteLocationPicker, EmptyState, ConfirmDialog } from './index'
 
 @Component
 export struct AttractionPage {
-  @Prop isCompactMode: boolean = false
+  @Prop isSeniorMode: boolean = false
+  @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @State private themeRefreshKey: number = 0
   @State attractions: Attraction[] = []
   @State isEditing: boolean = false
   @State editingItem: Attraction | null = null
@@ -39,6 +41,10 @@ export struct AttractionPage {
   })
   
   @State deleteItemId: string = ''
+  
+  onThemeChange() {
+    this.themeRefreshKey++
+  }
   
   async aboutToAppear() {
     await this.loadData()
@@ -135,91 +141,83 @@ export struct AttractionPage {
   @Builder
   AttractionCard(item: Attraction) {
     Column() {
-      // 顶部装饰
       Row() {
         Text(Constants.EMOJI.ATTRACTION)
-          .fontSize(32)
+          .fontSize(this.isSeniorMode ? 48 : 32)
         
         Blank()
         
-        // 已访问标签
         if (item.isVisited) {
           Text('✅ 已打卡')
-            .fontSize(Constants.FONT_SIZE.SM)
+            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.SM)
             .fontColor(Constants.COLORS.TEXT_LIGHT)
             .backgroundColor(Constants.COLORS.SUCCESS)
             .borderRadius(Constants.RADIUS.SMALL)
-            .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+            .padding({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : 8, right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : 8, top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4, bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
         }
       }
       .width('100%')
-      .margin({ bottom: Constants.SPACING.SM })
+      .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
       
-      // 名称
       Text(item.name)
-        .fontSize(Constants.FONT_SIZE.LG)
+        .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.LG)
         .fontColor(Constants.COLORS.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
-        .margin({ bottom: Constants.SPACING.XS })
+        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
       
-      // 位置
       Row() {
         Text(Constants.EMOJI.LOCATION)
-          .fontSize(16)
+          .fontSize(this.isSeniorMode ? 24 : 16)
         Text(item.location)
-          .fontSize(Constants.FONT_SIZE.MD)
+          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.MD)
           .fontColor(Constants.COLORS.TEXT_SECONDARY)
-          .margin({ left: 4 })
+          .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
       }
       .width('100%')
-      .margin({ bottom: Constants.SPACING.SM })
+      .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
       
-      // 评分
       if (item.rating > 0) {
         Row() {
           Text(item.getRatingStars())
-            .fontSize(16)
+            .fontSize(this.isSeniorMode ? 28 : 16)
           Text(` ${item.rating.toFixed(1)}`)
-            .fontSize(Constants.FONT_SIZE.SM)
+            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
             .fontColor(Constants.COLORS.TEXT_SECONDARY)
         }
         .width('100%')
-        .margin({ bottom: Constants.SPACING.SM })
+        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
       }
       
-      // 描述
       if (item.description) {
         Text(item.description)
-          .fontSize(Constants.FONT_SIZE.SM)
+          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
           .fontColor(Constants.COLORS.TEXT_SECONDARY)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
-          .margin({ bottom: Constants.SPACING.SM })
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
       }
       
-      // 访问日期
       Row() {
         Text(Constants.EMOJI.CALENDAR)
-          .fontSize(16)
+          .fontSize(this.isSeniorMode ? 24 : 16)
         Text(item.visitDate)
-          .fontSize(Constants.FONT_SIZE.SM)
+          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
           .fontColor(Constants.COLORS.TEXT_SECONDARY)
-          .margin({ left: 4 })
+          .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
       }
       .width('100%')
-      .margin({ bottom: Constants.SPACING.MD })
+      .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD })
       
-      // 操作按钮
       Row() {
         CuteButton({
           text: item.isVisited ? '取消打卡' : '打卡',
           emoji: item.isVisited ? '❌' : '✅',
           type: item.isVisited ? 'outline' : 'secondary',
-          btnSize: 'small',
+          btnSize: this.isSeniorMode ? 'large' : 'small',
           onBtnClick: () => {
             this.toggleVisited(item.id)
           }
@@ -227,30 +225,32 @@ export struct AttractionPage {
         
         Blank()
         
-        CuteButton({
-          text: '',
-          emoji: Constants.EMOJI.EDIT,
-          type: 'outline',
-          btnSize: 'small',
-          onBtnClick: () => {
-            this.showEditDialog(item)
-          }
-        })
-        
-        CuteButton({
-          text: '',
-          emoji: Constants.EMOJI.DELETE,
-          type: 'outline',
-          btnSize: 'small',
-          onBtnClick: () => {
-            this.confirmDelete(item.id)
-          }
-        })
+        if (!this.isSeniorMode) {
+          CuteButton({
+            text: '',
+            emoji: Constants.EMOJI.EDIT,
+            type: 'outline',
+            btnSize: 'small',
+            onBtnClick: () => {
+              this.showEditDialog(item)
+            }
+          })
+          
+          CuteButton({
+            text: '',
+            emoji: Constants.EMOJI.DELETE,
+            type: 'outline',
+            btnSize: 'small',
+            onBtnClick: () => {
+              this.confirmDelete(item.id)
+            }
+          })
+        }
       }
       .width('100%')
     }
     .width('100%')
-    .padding(Constants.SPACING.MD)
+    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD)
     .backgroundColor(item.isVisited ? Constants.COLORS.SUCCESS : Constants.COLORS.CARD_BG)
     .borderRadius(Constants.RADIUS.LARGE)
     .shadow({
@@ -260,150 +260,159 @@ export struct AttractionPage {
       offsetY: 4
     })
     .opacity(item.isVisited ? 0.8 : 1)
+    .onClick(() => {
+      if (this.isSeniorMode) {
+        this.showEditDialog(item)
+      }
+    })
   }
   
   @Builder
   AddEditDialog() {
     Column() {
-      // 标题
       Text(this.editingItem ? '编辑景点' : '添加景点')
-        .fontSize(Constants.FONT_SIZE.XL)
+        .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XL)
         .fontColor(Constants.COLORS.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
-        .margin({ bottom: Constants.SPACING.LG })
+        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
       
-      // 表单
-      Column() {
-        // 名称
+      Scroll() {
         Column() {
-          Text('景点名称')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
-          
-          CuteInput({
-            value: $formName,
-            placeholder: '例如：清水寺',
-            emoji: '🏛️'
-          })
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 位置
-        Column() {
-          Text('位置')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
-          
-          CuteLocationPicker({
-            selectedLocation: $formLocation
-          })
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 描述
-        Column() {
-          Text('描述')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
-          
-          CuteInput({
-            value: $formDescription,
-            placeholder: '简单描述一下这个景点~',
-            emoji: '📝'
-          })
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 评分
-        Column() {
-          Text('评分')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.SM })
-          
-          Row() {
-            ForEach([1, 2, 3, 4, 5], (star: number) => {
-              Text(star <= this.formRating ? '⭐' : '☆')
-                .fontSize(32)
-                .onClick(() => {
-                  this.formRating = star
-                })
+          Column() {
+            Text('景点名称')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteInput({
+              value: $formName,
+              placeholder: '例如：清水寺',
+              emoji: '🏛️',
+              isSeniorMode: this.isSeniorMode
             })
           }
           .width('100%')
-          .justifyContent(FlexAlign.SpaceEvenly)
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 访问日期
-        Column() {
-          Text('计划访问日期')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
           
-          CuteDatePicker({
-            selectedDate: $formVisitDate
-          })
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 备注
-        Column() {
-          Text('备注')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
+          Column() {
+            Text('位置')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteLocationPicker({
+              selectedLocation: $formLocation,
+              isSeniorMode: this.isSeniorMode
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
           
-          CuteInput({
-            value: $formNote,
-            placeholder: '添加备注信息~',
-            emoji: '💭'
-          })
+          Column() {
+            Text('描述')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteInput({
+              value: $formDescription,
+              placeholder: '简单描述一下这个景点~',
+              emoji: '📝',
+              isSeniorMode: this.isSeniorMode
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+          
+          Column() {
+            Text('评分')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+            
+            Row() {
+              ForEach([1, 2, 3, 4, 5], (star: number) => {
+                Text(star <= this.formRating ? '⭐' : '☆')
+                  .fontSize(this.isSeniorMode ? 28 : 32)
+                  .onClick(() => {
+                    this.formRating = star
+                  })
+              })
+            }
+            .width('100%')
+            .justifyContent(FlexAlign.SpaceEvenly)
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+          
+          Column() {
+            Text('计划访问日期')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteDatePicker({
+              selectedDate: $formVisitDate,
+              isSeniorMode: this.isSeniorMode
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+          
+          Column() {
+            Text('备注')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteInput({
+              value: $formNote,
+              placeholder: '添加备注信息~',
+              emoji: '💭',
+              isSeniorMode: this.isSeniorMode
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.LG })
       }
       .width('100%')
+      .layoutWeight(1)
       
-      // 按钮
       Row() {
         CuteButton({
           text: '取消',
           emoji: Constants.EMOJI.CANCEL,
           type: 'outline',
+          btnSize: this.isSeniorMode ? 'medium' : 'medium',
+          isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.resetForm()
           }
         })
         .layoutWeight(1)
         
-        Blank().width(Constants.SPACING.MD)
+        Blank().width(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
         
         CuteButton({
           text: '保存',
           emoji: Constants.EMOJI.CONFIRM,
           type: 'primary',
+          btnSize: this.isSeniorMode ? 'medium' : 'medium',
+          isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.saveAttraction()
           }
@@ -412,8 +421,11 @@ export struct AttractionPage {
       }
       .width('100%')
     }
-    .width('90%')
-    .padding(Constants.SPACING.LG)
+    .width(this.isSeniorMode ? '92%' : '90%')
+    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.LG)
+    .constraintSize({
+      maxHeight: this.isSeniorMode ? '85%' : '80%'
+    })
     .backgroundColor(Constants.COLORS.CARD_BG)
     .borderRadius(Constants.RADIUS.XLARGE)
     .shadow({
@@ -427,42 +439,58 @@ export struct AttractionPage {
   build() {
     Stack() {
       Column() {
-        // 标题栏
-        Row() {
-          Text(Constants.EMOJI.ATTRACTION)
-            .fontSize(this.isCompactMode ? 24 : 32)
-          
-          Text('景点收藏')
-            .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
-            .fontColor(Constants.COLORS.TEXT_PRIMARY)
-            .fontWeight(FontWeight.Bold)
-            .margin({ left: Constants.SPACING.SM })
-          
-          Blank()
-          
-          if (!this.isCompactMode) {
-            Text('🌸')
-              .fontSize(20)
-              .opacity(0.6)
-          }
-          
-          CuteButton({
-            text: this.isCompactMode ? '+' : '添加',
-            emoji: Constants.EMOJI.ADD,
-            type: 'primary',
-            btnSize: 'small',
-            onBtnClick: () => {
-              this.showAddDialog = true
+        Column() {
+          Row() {
+            Text(Constants.EMOJI.ATTRACTION)
+              .fontSize(this.isSeniorMode ? 36 : 32)
+            
+            Text('景点收藏')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XXL)
+              .fontColor(Constants.COLORS.TEXT_PRIMARY)
+              .fontWeight(FontWeight.Bold)
+              .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+            
+            Blank()
+            
+            if (!this.isSeniorMode) {
+              Text('🌸')
+                .fontSize(20)
+                .opacity(0.6)
+              
+              CuteButton({
+                text: '添加',
+                emoji: Constants.EMOJI.ADD,
+                type: 'primary',
+                btnSize: 'small',
+                onBtnClick: () => {
+                  this.showAddDialog = true
+                }
+              })
             }
-          })
+          }
+          .width('100%')
+          
+          if (this.isSeniorMode) {
+            CuteButton({
+              text: '添加景点',
+              emoji: Constants.EMOJI.ADD,
+              type: 'primary',
+              btnSize: 'medium',
+              isSeniorMode: this.isSeniorMode,
+              onBtnClick: () => {
+                this.showAddDialog = true
+              }
+            })
+            .margin({ top: Constants.SENIOR_SPACING.SM })
+          }
         }
         .width('100%')
-        .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
-        .backgroundColor(this.isCompactMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
-        .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
-        .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
+        .alignItems(HorizontalAlign.Center)
+        .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+        .backgroundColor(this.isSeniorMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
+        .borderRadius(this.isSeniorMode ? Constants.RADIUS.MEDIUM : Constants.RADIUS.LARGE)
+        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
         
-        // 内容区域
         if (this.attractions.length === 0) {
           Column() {
             Blank()
@@ -471,6 +499,7 @@ export struct AttractionPage {
               title: '还没有收藏景点',
               message: '添加你想去的景点吧~',
               actionText: '添加景点',
+              isSeniorMode: this.isSeniorMode,
               onAction: () => {
                 this.showAddDialog = true
               }
@@ -485,19 +514,19 @@ export struct AttractionPage {
               ListItem() {
                 this.AttractionCard(item)
               }
-              .margin({ bottom: this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.MD })
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD })
             })
           }
           .width('100%')
           .layoutWeight(1)
-          .padding({ bottom: Constants.SPACING.MD })
+          .padding({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XL : Constants.SPACING.MD })
         }
       }
       .width('100%')
       .height('100%')
-      .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+      .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+      .key(this.themeRefreshKey.toString())
       
-      // 添加/编辑弹窗
       if (this.showAddDialog || this.isEditing) {
         Column() {
           Blank()

@@ -116,4 +116,34 @@ export class DataStorage {
       return []
     }
   }
+  
+  async saveTheme(theme: string): Promise<void> {
+    if (!this.preferences) return
+    await this.preferences.put('currentTheme', theme)
+    await this.preferences.flush()
+  }
+  
+  async getTheme(): Promise<string> {
+    if (!this.preferences) return 'hellokitty'
+    try {
+      return await this.preferences.get('currentTheme', 'hellokitty') as string
+    } catch (error) {
+      return 'hellokitty'
+    }
+  }
+  
+  async saveSeniorMode(isSenior: boolean): Promise<void> {
+    if (!this.preferences) return
+    await this.preferences.put('isSeniorMode', isSenior)
+    await this.preferences.flush()
+  }
+  
+  async getSeniorMode(): Promise<boolean> {
+    if (!this.preferences) return false
+    try {
+      return await this.preferences.get('isSeniorMode', false) as boolean
+    } catch (error) {
+      return false
+    }
+  }
 }

@@ -3,10 +3,9 @@
  */
 import { Constants } from '../common/index'
 import { Bill } from '../models/index'
-import { DataStorage, DateUtil } from '../utils/index'
+import { DataStorage, DateUtil, ThemeType } from '../utils/index'
 import { Card, CuteButton, CuteInput, CuteDatePicker, EmptyState, ConfirmDialog } from './index'
 
-// 分类项接口
 interface CategoryItem {
   value: string
   emoji: string
@@ -15,14 +14,15 @@ interface CategoryItem {
 
 @Component
 export struct BillPage {
-  @Prop isCompactMode: boolean = false
+  @Prop isSeniorMode: boolean = false
+  @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @State private themeRefreshKey: number = 0
   @State bills: Bill[] = []
   @State isEditing: boolean = false
   @State editingItem: Bill | null = null
   @State showAddDialog: boolean = false
   @State selectedCategory: string = 'other'
   
-  // 表单数据
   @State formTitle: string = ''
   @State formAmount: string = ''
   @State formDate: string = DateUtil.getCurrentDate()
@@ -55,6 +55,10 @@ export struct BillPage {
     { value: 'shopping', emoji: '🛍️', label: '购物' },
     { value: 'other', emoji: '💰', label: '其他' }
   ]
+  
+  onThemeChange() {
+    this.themeRefreshKey++
+  }
   
   async aboutToAppear() {
     await this.loadData()
@@ -167,102 +171,93 @@ export struct BillPage {
     return this.bills.length > 0 && this.selectedIds.length === this.bills.length
   }
   
-  getCategoryTotal(category: string): number {
-    return this.bills
-      .filter(item => item.category === category)
-      .reduce((sum, item) => sum + item.amount, 0)
-  }
-  
   @Builder
   BillCard(item: Bill) {
     Row() {
-      // 勾选框
       Column() {
         if (this.selectedIds.includes(item.id)) {
           Text('✅')
-            .fontSize(22)
+            .fontSize(this.isSeniorMode ? 32 : 22)
         } else {
           Text('⬜')
-            .fontSize(22)
+            .fontSize(this.isSeniorMode ? 32 : 22)
         }
       }
-      .width(36)
-      .height(36)
+      .width(this.isSeniorMode ? 50 : 36)
+      .height(this.isSeniorMode ? 50 : 36)
       .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Center)
-      .margin({ right: Constants.SPACING.SM })
+      .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
       .onClick(() => {
         this.toggleSelect(item.id)
       })
       
-      // 分类图标
       Text(item.getCategoryEmoji())
-        .fontSize(32)
-        .margin({ right: Constants.SPACING.MD })
+        .fontSize(this.isSeniorMode ? 48 : 32)
+        .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD })
       
-      // 内容
       Column() {
         Text(item.title)
-          .fontSize(Constants.FONT_SIZE.MD)
+          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.MD)
           .fontColor(Constants.COLORS.TEXT_PRIMARY)
           .fontWeight(FontWeight.Medium)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         
-        Row() {
+        Column() {
           Text(item.getCategoryName())
-            .fontSize(Constants.FONT_SIZE.SM)
+            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
             .fontColor(Constants.COLORS.TEXT_SECONDARY)
-          
-          Text(' | ')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
+            .width('100%')
           
           Text(item.date)
-            .fontSize(Constants.FONT_SIZE.SM)
+            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
             .fontColor(Constants.COLORS.TEXT_SECONDARY)
+            .width('100%')
+            .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
         }
         .width('100%')
-        .margin({ top: Constants.SPACING.XS })
+        .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       
-      // 金额
       Column() {
         Text(`¥${item.amount.toFixed(2)}`)
-          .fontSize(Constants.FONT_SIZE.LG)
+          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XXL : Constants.FONT_SIZE.LG)
           .fontColor(Constants.COLORS.ERROR)
           .fontWeight(FontWeight.Bold)
         
-        Row() {
-          CuteButton({
-            text: '',
-            emoji: Constants.EMOJI.EDIT,
-            type: 'outline',
-            btnSize: 'small',
-            onBtnClick: () => {
-              this.showEditDialog(item)
-            }
-          })
-          
-          CuteButton({
-            text: '',
-            emoji: Constants.EMOJI.DELETE,
-            type: 'outline',
-            btnSize: 'small',
-            onBtnClick: () => {
-              this.confirmDelete(item.id)
-            }
-          })
+        if (!this.isSeniorMode) {
+          Row() {
+            CuteButton({
+              text: '',
+              emoji: Constants.EMOJI.EDIT,
+              type: 'outline',
+              btnSize: 'small',
+              onBtnClick: () => {
+                this.showEditDialog(item)
+              }
+            })
+            
+            CuteButton({
+              text: '',
+              emoji: Constants.EMOJI.DELETE,
+              type: 'outline',
+              btnSize: 'small',
+              onBtnClick: () => {
+                this.confirmDelete(item.id)
+              }
+            })
+          }
+          .margin({ top: Constants.SPACING.XS })
         }
-        .margin({ top: Constants.SPACING.XS })
       }
       .alignItems(HorizontalAlign.End)
     }
     .width('100%')
-    .padding(Constants.SPACING.MD)
+    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD)
     .backgroundColor(this.selectedIds.includes(item.id) ? Constants.COLORS.PRIMARY_LIGHT : Constants.COLORS.CARD_BG)
     .borderRadius(Constants.RADIUS.LARGE)
     .shadow({
@@ -271,147 +266,162 @@ export struct BillPage {
       offsetX: 0,
       offsetY: 2
     })
+    .onClick(() => {
+      if (this.isSeniorMode) {
+        if (this.editingItem?.id === item.id) {
+          this.resetForm()
+        } else {
+          this.showEditDialog(item)
+        }
+      }
+    })
   }
   
   @Builder
   AddEditDialog() {
     Column() {
-      // 标题
       Text(this.editingItem ? '编辑账单' : '添加账单')
-        .fontSize(Constants.FONT_SIZE.XL)
+        .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XL)
         .fontColor(Constants.COLORS.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
-        .margin({ bottom: Constants.SPACING.LG })
+        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
       
-      // 表单
-      Column() {
-        // 标题
+      Scroll() {
         Column() {
-          Text('账单标题')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
-          
-          CuteInput({
-            value: $formTitle,
-            placeholder: '例如：午餐',
-            emoji: '📝'
-          })
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 金额
-        Column() {
-          Text('金额')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
-          
-          CuteInput({
-            value: $formAmount,
-            placeholder: '0.00',
-            emoji: '💰',
-            type: InputType.Number
-          })
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 分类
-        Column() {
-          Text('分类')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.SM })
-          
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(this.categories, (cat: CategoryItem) => {
-              Column() {
-                Text(cat.emoji)
-                  .fontSize(24)
-                Text(cat.label)
-                  .fontSize(Constants.FONT_SIZE.XS)
-                  .fontColor(this.selectedCategory === cat.value ? Constants.COLORS.TEXT_LIGHT : Constants.COLORS.TEXT_SECONDARY)
-                  .margin({ top: 4 })
-              }
-              .width(60)
-              .height(70)
-              .justifyContent(FlexAlign.Center)
-              .alignItems(HorizontalAlign.Center)
-              .backgroundColor(this.selectedCategory === cat.value ? Constants.COLORS.PRIMARY : Constants.COLORS.BACKGROUND)
-              .borderRadius(Constants.RADIUS.MEDIUM)
-              .margin({ right: Constants.SPACING.SM, bottom: Constants.SPACING.SM })
-              .onClick(() => {
-                this.selectedCategory = cat.value
-              })
+          Column() {
+            Text('账单标题')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteInput({
+              value: $formTitle,
+              placeholder: '例如：午餐',
+              emoji: '📝',
+              isSeniorMode: this.isSeniorMode
             })
           }
           .width('100%')
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 日期
-        Column() {
-          Text('日期')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
           
-          CuteDatePicker({
-            selectedDate: $formDate
-          })
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.MD })
-        
-        // 备注
-        Column() {
-          Text('备注')
-            .fontSize(Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ bottom: Constants.SPACING.XS })
+          Column() {
+            Text('金额')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteInput({
+              value: $formAmount,
+              placeholder: '0.00',
+              emoji: '💰',
+              type: InputType.Number,
+              isSeniorMode: this.isSeniorMode
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
           
-          CuteInput({
-            value: $formNote,
-            placeholder: '添加备注信息~',
-            emoji: '💭'
-          })
+          Column() {
+            Text('分类')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+            
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(this.categories, (cat: CategoryItem) => {
+                Column() {
+                  Text(cat.emoji)
+                    .fontSize(this.isSeniorMode ? 26 : 24)
+                  Text(cat.label)
+                    .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.XS)
+                    .fontColor(this.selectedCategory === cat.value ? Constants.COLORS.TEXT_LIGHT : Constants.COLORS.TEXT_SECONDARY)
+                    .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .width(this.isSeniorMode ? 70 : 60)
+                .height(this.isSeniorMode ? 80 : 70)
+                .justifyContent(FlexAlign.Center)
+                .alignItems(HorizontalAlign.Center)
+                .backgroundColor(this.selectedCategory === cat.value ? Constants.COLORS.PRIMARY : Constants.COLORS.BACKGROUND)
+                .borderRadius(Constants.RADIUS.MEDIUM)
+                .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM, bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+                .onClick(() => {
+                  this.selectedCategory = cat.value
+                })
+              })
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+          
+          Column() {
+            Text('日期')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteDatePicker({
+              selectedDate: $formDate,
+              isSeniorMode: this.isSeniorMode
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+          
+          Column() {
+            Text('备注')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+            
+            CuteInput({
+              value: $formNote,
+              placeholder: '添加备注信息~',
+              emoji: '💭',
+              isSeniorMode: this.isSeniorMode
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ bottom: Constants.SPACING.LG })
       }
       .width('100%')
+      .layoutWeight(1)
       
-      // 按钮
       Row() {
         CuteButton({
           text: '取消',
           emoji: Constants.EMOJI.CANCEL,
           type: 'outline',
+          btnSize: this.isSeniorMode ? 'medium' : 'medium',
+          isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.resetForm()
           }
         })
         .layoutWeight(1)
         
-        Blank().width(Constants.SPACING.MD)
+        Blank().width(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
         
         CuteButton({
           text: '保存',
           emoji: Constants.EMOJI.CONFIRM,
           type: 'primary',
+          btnSize: this.isSeniorMode ? 'medium' : 'medium',
+          isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.saveBill()
           }
@@ -420,8 +430,11 @@ export struct BillPage {
       }
       .width('100%')
     }
-    .width('90%')
-    .padding(Constants.SPACING.LG)
+    .width(this.isSeniorMode ? '92%' : '90%')
+    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.LG)
+    .constraintSize({
+      maxHeight: this.isSeniorMode ? '85%' : '80%'
+    })
     .backgroundColor(Constants.COLORS.CARD_BG)
     .borderRadius(Constants.RADIUS.XLARGE)
     .shadow({
@@ -435,95 +448,101 @@ export struct BillPage {
   build() {
     Stack() {
       Column() {
-        // 标题栏
-        Row() {
-          Text(Constants.EMOJI.BILL)
-            .fontSize(this.isCompactMode ? 24 : 32)
-          
-          Text('旅行账单')
-            .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
-            .fontColor(Constants.COLORS.TEXT_PRIMARY)
-            .fontWeight(FontWeight.Bold)
-            .margin({ left: Constants.SPACING.SM })
-          
-          Blank()
-          
-          if (!this.isCompactMode) {
-            Text('💰')
-              .fontSize(20)
-              .opacity(0.6)
-          }
-          
-          CuteButton({
-            text: this.isCompactMode ? '+' : '添加',
-            emoji: Constants.EMOJI.ADD,
-            type: 'primary',
-            btnSize: 'small',
-            onBtnClick: () => {
-              this.showAddDialog = true
-            }
-          })
-        }
-        .width('100%')
-        .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
-        .backgroundColor(this.isCompactMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
-        .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
-        .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
-        
-        // 总计卡片
-        if (this.bills.length > 0) {
-          Column() {
-            Row() {
-              Text('💰')
-                .fontSize(this.isCompactMode ? 18 : 24)
-              Text('总支出')
-                .fontSize(this.isCompactMode ? Constants.FONT_SIZE.SM : Constants.FONT_SIZE.MD)
-                .fontColor(Constants.COLORS.TEXT_SECONDARY)
-                .margin({ left: Constants.SPACING.SM })
-              
-              Blank()
-              
-              Text(`¥${this.getTotalAmount().toFixed(2)}`)
-                .fontSize(this.isCompactMode ? Constants.FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
-                .fontColor(Constants.COLORS.ERROR)
-                .fontWeight(FontWeight.Bold)
-            }
-            .width('100%')
+        Column() {
+          Row() {
+            Text(Constants.EMOJI.BILL)
+              .fontSize(this.isSeniorMode ? 36 : 32)
             
-            Row() {
-              Text(`已选 ${this.selectedIds.length}/${this.bills.length} 项`)
-                .fontSize(Constants.FONT_SIZE.SM)
-                .fontColor(Constants.COLORS.TEXT_SECONDARY)
+            Text('旅行账单')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XXL)
+              .fontColor(Constants.COLORS.TEXT_PRIMARY)
+              .fontWeight(FontWeight.Bold)
+              .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+            
+            Blank()
+            
+            if (!this.isSeniorMode) {
+              Text('💰')
+                .fontSize(20)
+                .opacity(0.6)
               
-              Blank()
-              
-              if (this.isAllSelected()) {
-                Text('取消全选')
-                  .fontSize(Constants.FONT_SIZE.SM)
-                  .fontColor(Constants.COLORS.PRIMARY)
-                  .onClick(() => {
-                    this.deselectAll()
-                  })
-              } else {
-                Text('全选')
-                  .fontSize(Constants.FONT_SIZE.SM)
-                  .fontColor(Constants.COLORS.PRIMARY)
-                  .onClick(() => {
-                    this.selectAll()
-                  })
-              }
+              CuteButton({
+                text: '添加',
+                emoji: Constants.EMOJI.ADD,
+                type: 'primary',
+                btnSize: 'small',
+                onBtnClick: () => {
+                  this.showAddDialog = true
+                }
+              })
             }
-            .width('100%')
-            .margin({ top: Constants.SPACING.XS })
           }
           .width('100%')
-          .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+          
+          if (this.isSeniorMode) {
+            CuteButton({
+              text: '添加账单',
+              emoji: Constants.EMOJI.ADD,
+              type: 'primary',
+              btnSize: 'medium',
+              isSeniorMode: this.isSeniorMode,
+              onBtnClick: () => {
+                this.showAddDialog = true
+              }
+            })
+            .margin({ top: Constants.SENIOR_SPACING.SM })
+          }
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
+        .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+        .backgroundColor(this.isSeniorMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
+        .borderRadius(this.isSeniorMode ? Constants.RADIUS.MEDIUM : Constants.RADIUS.LARGE)
+        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+        
+        if (this.bills.length > 0) {
+          Row() {
+              Column() {
+                Row() {
+                  Text('💰')
+                    .fontSize(this.isSeniorMode ? 24 : 24)
+                  Text('总支出')
+                    .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
+                    .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                    .margin({ left: Constants.SPACING.SM })
+                }
+                
+                Text(`¥${this.getTotalAmount().toFixed(2)}`)
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
+                  .fontColor(Constants.COLORS.ERROR)
+                  .fontWeight(FontWeight.Bold)
+                  .margin({ top: Constants.SPACING.XS })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+              
+              Column() {
+                Text(`已选 ${this.selectedIds.length}/${this.bills.length} 项`)
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+                  .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                
+                Text(this.isAllSelected() ? '取消全选' : '全选')
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.SM)
+                  .fontColor(Constants.COLORS.PRIMARY)
+                  .margin({ top: Constants.SPACING.XS })
+                  .onClick(() => {
+                    this.isAllSelected() ? this.deselectAll() : this.selectAll()
+                  })
+              }
+              .alignItems(HorizontalAlign.End)
+            }
+            .width('100%')
+          .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
           .backgroundColor(Constants.COLORS.WARNING)
-          .borderRadius(this.isCompactMode ? Constants.RADIUS.SMALL : Constants.RADIUS.LARGE)
-          .margin({ bottom: this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD })
+          .borderRadius(Constants.RADIUS.LARGE)
+          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
         }
         
-        // 内容区域
         if (this.bills.length === 0) {
           Column() {
             Blank()
@@ -532,6 +551,7 @@ export struct BillPage {
               title: '还没有记账哦',
               message: '记录你的旅行花费吧~',
               actionText: '添加账单',
+              isSeniorMode: this.isSeniorMode,
               onAction: () => {
                 this.showAddDialog = true
               }
@@ -546,19 +566,19 @@ export struct BillPage {
               ListItem() {
                 this.BillCard(item)
               }
-              .margin({ bottom: this.isCompactMode ? Constants.SPACING.XS : Constants.SPACING.SM })
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.SM })
             })
           }
           .width('100%')
           .layoutWeight(1)
-          .padding({ bottom: Constants.SPACING.MD })
+          .padding({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
         }
       }
       .width('100%')
       .height('100%')
-      .padding(this.isCompactMode ? Constants.SPACING.SM : Constants.SPACING.MD)
+      .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+      .key(this.themeRefreshKey.toString())
       
-      // 添加/编辑弹窗
       if (this.showAddDialog || this.isEditing) {
         Column() {
           Blank()

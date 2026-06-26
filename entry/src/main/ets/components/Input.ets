@@ -2,6 +2,7 @@
  * 输入框组件 - 治愈卡通手绘风格
  */
 import { Constants } from '../common/index'
+import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 
 @Component
 export struct CuteInput {
@@ -13,6 +14,11 @@ export struct CuteInput {
   @Prop inputWidth: string | number = '100%'
   @Prop inputHeight: number = 48
   @Prop editable: boolean = true
+  @Prop isSeniorMode: boolean = false
+  
+  @Consume('currentColors') currentColors: ColorConfig
+  @Consume('currentRadius') currentRadius: RadiusConfig
+  @Consume('currentShadow') currentShadow: ShadowConfig
   
   @State private isFocused: boolean = false
   
@@ -20,8 +26,8 @@ export struct CuteInput {
     Row() {
       if (this.emoji) {
         Text(this.emoji)
-          .fontSize(20)
-          .margin({ right: Constants.SPACING.SM })
+          .fontSize(this.isSeniorMode ? 24 : 20)
+          .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
       }
       TextInput({ placeholder: this.placeholder, text: this.value })
         .width('100%')
@@ -29,27 +35,27 @@ export struct CuteInput {
         .type(this.type)
         .maxLength(this.maxLength)
         .enabled(this.editable)
-        .fontColor(Constants.COLORS.TEXT_PRIMARY)
-        .fontSize(Constants.FONT_SIZE.MD)
-        .placeholderColor(Constants.COLORS.TEXT_SECONDARY)
-        .placeholderFont({ size: Constants.FONT_SIZE.MD })
+        .fontColor(this.currentColors.TEXT_PRIMARY)
+        .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.MD)
+        .placeholderColor(this.currentColors.TEXT_SECONDARY)
+        .placeholderFont({ size: this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.MD })
         .backgroundColor(Color.Transparent)
         .onChange((value: string) => {
           this.value = value
         })
     }
     .width(this.inputWidth)
-    .height(this.inputHeight)
-    .padding({ left: Constants.SPACING.MD, right: Constants.SPACING.MD })
-    .backgroundColor(Constants.COLORS.CARD_BG)
-    .borderRadius(Constants.RADIUS.MEDIUM)
+    .height(this.isSeniorMode ? 68 : this.inputHeight)
+    .padding({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD, right: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD })
+    .backgroundColor(this.currentColors.CARD_BG)
+    .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.MEDIUM)
     .border({
-      width: this.isFocused ? 3 : 2,
-      color: this.isFocused ? Constants.COLORS.PRIMARY : Constants.COLORS.PRIMARY_LIGHT
+      width: this.isFocused ? (this.isSeniorMode ? 4 : 3) : (this.isSeniorMode ? 3 : 2),
+      color: this.isFocused ? this.currentColors.PRIMARY : this.currentColors.PRIMARY_LIGHT
     })
     .shadow({
-      radius: this.isFocused ? Constants.SHADOW.MEDIUM.radius : Constants.SHADOW.SMALL.radius,
-      color: Constants.SHADOW.SMALL.color,
+      radius: this.isFocused ? this.currentShadow.MEDIUM.radius : this.currentShadow.SMALL.radius,
+      color: this.currentShadow.SMALL.color,
       offsetX: 0,
       offsetY: this.isFocused ? 4 : 2
     })
