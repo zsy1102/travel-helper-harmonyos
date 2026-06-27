@@ -4,12 +4,17 @@
 import { Constants } from '../common/index'
 import { Itinerary } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, CuteDatePicker, CuteHeaderDecoration, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
+import { Card, CuteButton, CuteInput, CuteDatePicker, CuteHeaderDecoration, EmptyState, ConfirmDialog, CountdownCard } from './index'
+import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 
 @Component
 export struct ItineraryPage {
   @Prop isSeniorMode: boolean = false
-  @Prop currentTheme: ThemeType = 'hellokitty'
+  @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @Consume('currentColors') currentColors: ColorConfig
+  @Consume('currentRadius') currentRadius: RadiusConfig
+  @Consume('currentShadow') currentShadow: ShadowConfig
+  @State private themeRefreshKey: number = 0
   @State itineraries: Itinerary[] = []
   @State isEditing: boolean = false
   @State editingItem: Itinerary | null = null
@@ -136,7 +141,7 @@ export struct ItineraryPage {
       
       Text(item.title)
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.LG)
-        .fontColor(Constants.COLORS.TEXT_PRIMARY)
+        .fontColor(this.currentColors.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -148,7 +153,7 @@ export struct ItineraryPage {
           .fontSize(this.isSeniorMode ? 24 : 16)
         Text(item.destination)
           .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.MD)
-          .fontColor(Constants.COLORS.TEXT_SECONDARY)
+          .fontColor(this.currentColors.TEXT_SECONDARY)
           .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
       }
       .width('100%')
@@ -159,14 +164,14 @@ export struct ItineraryPage {
           .fontSize(this.isSeniorMode ? 24 : 16)
         Text(`${item.startDate} ~ ${item.endDate}`)
           .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-          .fontColor(Constants.COLORS.TEXT_SECONDARY)
+          .fontColor(this.currentColors.TEXT_SECONDARY)
           .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
         
         Blank()
         
         Text(`${DateUtil.getDaysBetween(item.startDate, item.endDate)}天`)
           .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-          .fontColor(Constants.COLORS.PRIMARY)
+          .fontColor(this.currentColors.PRIMARY)
           .fontWeight(FontWeight.Medium)
       }
       .width('100%')
@@ -175,7 +180,7 @@ export struct ItineraryPage {
       if (item.description) {
         Text(item.description)
           .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-          .fontColor(Constants.COLORS.TEXT_SECONDARY)
+          .fontColor(this.currentColors.TEXT_SECONDARY)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
@@ -209,8 +214,8 @@ export struct ItineraryPage {
     }
     .width('100%')
     .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD)
-    .backgroundColor(Constants.COLORS.CARD_BG)
-    .borderRadius(Constants.RADIUS.LARGE)
+    .backgroundColor(this.currentColors.CARD_BG)
+    .borderRadius(this.currentRadius.LARGE)
     .shadow({
       radius: Constants.SHADOW.MEDIUM.radius,
       color: Constants.SHADOW.MEDIUM.color,
@@ -224,7 +229,7 @@ export struct ItineraryPage {
     Column() {
       Text(this.editingItem ? '编辑行程' : '新建行程')
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XL)
-        .fontColor(Constants.COLORS.TEXT_PRIMARY)
+        .fontColor(this.currentColors.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
       
@@ -233,7 +238,7 @@ export struct ItineraryPage {
           Column() {
             Text('行程标题')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -251,7 +256,7 @@ export struct ItineraryPage {
           Column() {
             Text('目的地')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -271,7 +276,7 @@ export struct ItineraryPage {
               Column() {
                 Text('开始日期')
                   .fontSize(Constants.FONT_SIZE.SM)
-                  .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                  .fontColor(this.currentColors.TEXT_SECONDARY)
                   .width('100%')
                   .margin({ bottom: Constants.SPACING.XS })
                 
@@ -288,7 +293,7 @@ export struct ItineraryPage {
               Column() {
                 Text('结束日期')
                   .fontSize(Constants.FONT_SIZE.SM)
-                  .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                  .fontColor(this.currentColors.TEXT_SECONDARY)
                   .width('100%')
                   .margin({ bottom: Constants.SPACING.XS })
                 
@@ -306,7 +311,7 @@ export struct ItineraryPage {
             Column() {
               Text('开始日期')
                 .fontSize(Constants.SENIOR_FONT_SIZE.MD)
-                .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
                 .width('100%')
                 .margin({ bottom: Constants.SENIOR_SPACING.XS })
               
@@ -322,7 +327,7 @@ export struct ItineraryPage {
             Column() {
               Text('结束日期')
                 .fontSize(Constants.SENIOR_FONT_SIZE.MD)
-                .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
                 .width('100%')
                 .margin({ bottom: Constants.SENIOR_SPACING.XS })
               
@@ -339,7 +344,7 @@ export struct ItineraryPage {
           Column() {
             Text('行程描述')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -393,8 +398,8 @@ export struct ItineraryPage {
     .constraintSize({
       maxHeight: this.isSeniorMode ? '85%' : '80%'
     })
-    .backgroundColor(Constants.COLORS.CARD_BG)
-    .borderRadius(Constants.RADIUS.XLARGE)
+    .backgroundColor(this.currentColors.CARD_BG)
+    .borderRadius(this.currentRadius.XLARGE)
     .shadow({
       radius: Constants.SHADOW.LARGE.radius,
       color: Constants.SHADOW.LARGE.color,
@@ -413,15 +418,11 @@ export struct ItineraryPage {
             
             Text('我的行程')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XXL)
-              .fontColor(Constants.COLORS.TEXT_PRIMARY)
+              .fontColor(this.currentColors.TEXT_PRIMARY)
               .fontWeight(FontWeight.Bold)
               .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
             Blank()
-            
-            if (!this.isSeniorMode) {
-              ThemeDecoration({ currentTheme: this.currentTheme })
-            }
             
             if (!this.isSeniorMode) {
               Text('🌍')
@@ -458,9 +459,12 @@ export struct ItineraryPage {
         .width('100%')
         .alignItems(HorizontalAlign.Center)
         .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-        .backgroundColor(this.isSeniorMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
-        .borderRadius(this.isSeniorMode ? Constants.RADIUS.MEDIUM : Constants.RADIUS.LARGE)
+        .backgroundColor(this.isSeniorMode ? this.currentColors.BACKGROUND : this.currentColors.CARD_BG)
+        .borderRadius(this.isSeniorMode ? this.currentRadius.MEDIUM : this.currentRadius.LARGE)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+        
+        // 出发倒计时卡片
+        CountdownCard({ isSeniorMode: this.isSeniorMode, currentTheme: this.currentTheme })
         
         if (this.itineraries.length === 0) {
           Column() {
@@ -496,7 +500,6 @@ export struct ItineraryPage {
       .width('100%')
       .height('100%')
       .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-      .key(this.themeRefreshKey.toString())
       
       if (this.showAddDialog || this.isEditing) {
         Column() {

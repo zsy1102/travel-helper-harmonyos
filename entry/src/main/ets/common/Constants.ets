@@ -122,20 +122,20 @@ export class Constants {
   
   static readonly SENIOR_FONT_SIZE: SeniorFontSizeConfig = {
     XS: 14,
-    SM: 18,
-    MD: 22,
-    LG: 26,
-    XL: 32,
-    XXL: 38,
-    XXXL: 48,
+    SM: 17,
+    MD: 20,
+    LG: 24,
+    XL: 28,
+    XXL: 32,
+    XXXL: 40,
   }
   
   static readonly SENIOR_SPACING: SeniorSpacingConfig = {
     XS: 8,
-    SM: 16,
-    MD: 24,
-    LG: 32,
-    XL: 48,
+    SM: 14,
+    MD: 20,
+    LG: 28,
+    XL: 40,
   }
   
   static readonly EMOJI: EmojiConfig = {

@@ -20,6 +20,8 @@ export interface ColorConfig {
   WARNING: string
   ERROR: string
   INFO: string
+  BORDER: string
+  BG: string
   MACARON_PINK: string
   MACARON_PEACH: string
   MACARON_MINT: string
@@ -123,6 +125,8 @@ export class ThemeManager {
         WARNING: '#FFD3B6',
         ERROR: '#FFAAA5',
         INFO: '#B5EAD7',
+        BORDER: '#E5E5E5',
+        BG: '#FFFBFC',
         MACARON_PINK: '#FF91A4',
         MACARON_PEACH: '#FFDAB9',
         MACARON_MINT: '#98D8C8',
@@ -162,27 +166,29 @@ export class ThemeManager {
       name: '蜡笔小新',
       type: 'shinchan',
       colors: {
-        PRIMARY: '#FFD700',
-        PRIMARY_LIGHT: '#FFEC8B',
-        PRIMARY_DARK: '#FFA500',
-        SECONDARY: '#FFE4B5',
-        SECONDARY_LIGHT: '#FFF8DC',
-        SECONDARY_DARK: '#FFC125',
-        BACKGROUND: '#FFFDE7',
+        PRIMARY: '#87CEEB',
+        PRIMARY_LIGHT: '#B8E4F0',
+        PRIMARY_DARK: '#5BA8C7',
+        SECONDARY: '#FFFACD',
+        SECONDARY_LIGHT: '#FFFDE7',
+        SECONDARY_DARK: '#FFE4B5',
+        BACKGROUND: '#F0FFFF',
         CARD_BG: '#FFFFFF',
         TEXT_PRIMARY: '#4A4A4A',
         TEXT_SECONDARY: '#9B9B9B',
         TEXT_LIGHT: '#FFFFFF',
         SUCCESS: '#A8E6CF',
-        WARNING: '#FFD3B6',
+        WARNING: '#FFE4B5',
         ERROR: '#FF6B6B',
-        INFO: '#B5EAD7',
+        INFO: '#87CEEB',
+        BORDER: '#E5E5E5',
+        BG: '#F0FFFF',
         MACARON_PINK: '#FFB6C1',
         MACARON_PEACH: '#FFDAB9',
         MACARON_MINT: '#98D8C8',
         MACARON_LAVENDER: '#E6E6FA',
-        MACARON_BLUE: '#B0E0E6',
-        MACARON_YELLOW: '#FFD700',
+        MACARON_BLUE: '#87CEEB',
+        MACARON_YELLOW: '#FFFACD',
         MACARON_CORAL: '#FFB6C1',
       },
       radius: {
@@ -194,19 +200,19 @@ export class ThemeManager {
       shadow: {
         SMALL: {
           radius: 4,
-          color: '#2AFFD700',
+          color: '#2A87CEEB',
           offsetX: 0,
           offsetY: 2
         },
         MEDIUM: {
           radius: 8,
-          color: '#2AFFD700',
+          color: '#2A87CEEB',
           offsetX: 0,
           offsetY: 4
         },
         LARGE: {
           radius: 12,
-          color: '#2AFFD700',
+          color: '#2A87CEEB',
           offsetX: 0,
           offsetY: 6
         }

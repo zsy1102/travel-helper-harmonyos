@@ -2,7 +2,7 @@
  * 主页面 - TabBar容器
  */
 import { Constants } from '../common/index'
-import { BottomNavigation, BillPage, LuggagePage, AttractionPage, AlbumPage, CuteButton } from '../components/index'
+import { BottomNavigation, BillPage, LuggagePage, AttractionPage, AlbumPage, CuteButton, FootprintPage, MoodDiaryPage } from '../components/index'
 import { ItineraryPage } from '../components/ItineraryPage'
 import { AppState, DataStorage, ThemeType } from '../utils/index'
 import { ThemeManager, ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
@@ -89,6 +89,10 @@ struct Index {
           } else if (this.currentIndex === 3) {
             AttractionPage({ isSeniorMode: this.isSeniorMode, currentTheme: this.currentTheme })
           } else if (this.currentIndex === 4) {
+            FootprintPage({ isSeniorMode: this.isSeniorMode, currentTheme: this.currentTheme })
+          } else if (this.currentIndex === 5) {
+            MoodDiaryPage({ isSeniorMode: this.isSeniorMode, currentTheme: this.currentTheme })
+          } else if (this.currentIndex === 6) {
             AlbumPage({ isSeniorMode: this.isSeniorMode, currentTheme: this.currentTheme })
           }
         }
@@ -116,6 +120,6 @@ struct Index {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(Constants.COLORS.BACKGROUND)
+    .backgroundColor(this.currentColors.BACKGROUND)
   }
 }

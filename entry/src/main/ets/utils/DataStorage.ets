@@ -146,4 +146,30 @@ export class DataStorage {
       return false
     }
   }
+  
+  // 静态方法 - 便捷调用
+  static async init(context: Context): Promise<void> {
+    await DataStorage.getInstance().init(context)
+  }
+  
+  static async getPreference(key: string): Promise<string> {
+    const instance = DataStorage.getInstance()
+    if (!instance.preferences) return ''
+    try {
+      return await instance.preferences.get(key, '') as string
+    } catch (error) {
+      return ''
+    }
+  }
+  
+  static async setPreference(key: string, value: string): Promise<void> {
+    const instance = DataStorage.getInstance()
+    if (!instance.preferences) return
+    try {
+      await instance.preferences.put(key, value)
+      await instance.preferences.flush()
+    } catch (error) {
+      console.error('setPreference failed:', error)
+    }
+  }
 }

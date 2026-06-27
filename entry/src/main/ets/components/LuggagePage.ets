@@ -4,9 +4,9 @@
 import { Constants } from '../common/index'
 import { LuggageItem } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
+import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog } from './index'
+import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 
-// 分类项接口
 interface LuggageCategoryItem {
   value: string
   emoji: string
@@ -17,6 +17,9 @@ interface LuggageCategoryItem {
 export struct LuggagePage {
   @Prop isSeniorMode: boolean = false
   @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @Consume('currentColors') currentColors: ColorConfig
+  @Consume('currentRadius') currentRadius: RadiusConfig
+  @Consume('currentShadow') currentShadow: ShadowConfig
   @State private themeRefreshKey: number = 0
   @State luggageItems: LuggageItem[] = []
   @State isEditing: boolean = false
@@ -69,6 +72,47 @@ export struct LuggagePage {
   
   async loadData() {
     const data = await this.dataStorage.getLuggageItems()
+    if (data.length === 0) {
+      // 首次使用时添加默认行李物品
+      const initialized = await DataStorage.getPreference('luggage_defaults_initialized')
+      if (!initialized) {
+        const defaults: LuggageItem[] = [
+          // 证件文件
+          new LuggageItem('', '', '护照', 'documents', false, 1, '出国必备，检查有效期'),
+          new LuggageItem('', '', '身份证', 'documents', false, 1, ''),
+          new LuggageItem('', '', '机票/车票', 'documents', false, 1, '建议提前打印或存手机'),
+          new LuggageItem('', '', '酒店预订确认单', 'documents', false, 1, ''),
+          // 衣物
+          new LuggageItem('', '', 'T恤', 'clothing', false, 3, '根据天数准备'),
+          new LuggageItem('', '', '长裤/短裤', 'clothing', false, 2, ''),
+          new LuggageItem('', '', '内衣裤', 'clothing', false, 5, ''),
+          new LuggageItem('', '', '袜子', 'clothing', false, 5, ''),
+          new LuggageItem('', '', '外套', 'clothing', false, 1, '应对降温/空调'),
+          new LuggageItem('', '', '睡衣', 'clothing', false, 1, ''),
+          // 洗漱用品
+          new LuggageItem('', '', '牙刷牙膏', 'toiletries', false, 1, ''),
+          new LuggageItem('', '', '洗面奶', 'toiletries', false, 1, ''),
+          new LuggageItem('', '', '防晒霜', 'toiletries', false, 1, 'SPF50+必备'),
+          new LuggageItem('', '', '毛巾', 'toiletries', false, 2, ''),
+          new LuggageItem('', '', '洗发水沐浴露', 'toiletries', false, 1, '旅行装更方便'),
+          // 电子产品
+          new LuggageItem('', '', '手机', 'electronics', false, 1, ''),
+          new LuggageItem('', '', '充电器', 'electronics', false, 1, ''),
+          new LuggageItem('', '', '充电宝', 'electronics', false, 1, '≤20000mAh可带上飞机'),
+          new LuggageItem('', '', '耳机', 'electronics', false, 1, ''),
+          new LuggageItem('', '', '转换插头', 'electronics', false, 1, '出国必备'),
+          // 其他
+          new LuggageItem('', '', '雨伞', 'other', false, 1, '晴雨两用'),
+          new LuggageItem('', '', '墨镜', 'other', false, 1, ''),
+          new LuggageItem('', '', '水杯', 'other', false, 1, '环保又省钱'),
+          new LuggageItem('', '', '常用药品', 'other', false, 1, '感冒药/肠胃药/创可贴')
+        ]
+        this.luggageItems = defaults
+        await this.dataStorage.saveLuggageItems(this.luggageItems)
+        await DataStorage.setPreference('luggage_defaults_initialized', 'true')
+        return
+      }
+    }
     this.luggageItems = [...data]
   }
   
@@ -160,22 +204,22 @@ export struct LuggagePage {
     Row() {
       Column() {
         Text(item.isPacked ? '✅' : '⭕')
-          .fontSize(this.isSeniorMode ? 40 : 28)
+          .fontSize(this.isSeniorMode ? 32 : 28)
           .onClick(() => {
             this.togglePacked(item.id)
           })
       }
-      .width(this.isSeniorMode ? 60 : 50)
+      .width(this.isSeniorMode ? 46 : 50)
       .justifyContent(FlexAlign.Center)
       
       Text(item.getCategoryEmoji())
-        .fontSize(this.isSeniorMode ? 48 : 32)
-        .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD })
+        .fontSize(this.isSeniorMode ? 36 : 32)
+        .margin({ right: this.isSeniorMode ? Constants.SPACING.SM : Constants.SPACING.MD })
       
       Column() {
         Text(item.name)
-          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.MD)
-          .fontColor(item.isPacked ? Constants.COLORS.TEXT_SECONDARY : Constants.COLORS.TEXT_PRIMARY)
+          .fontSize(this.isSeniorMode ? 20 : Constants.FONT_SIZE.MD)
+          .fontColor(item.isPacked ? this.currentColors.TEXT_SECONDARY : this.currentColors.TEXT_PRIMARY)
           .fontWeight(FontWeight.Medium)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -185,13 +229,16 @@ export struct LuggagePage {
         Column() {
           Row() {
             Text(item.getCategoryName())
-              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontSize(this.isSeniorMode ? 14 : Constants.FONT_SIZE.SM)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
             
             if (item.quantity > 1) {
               Text(` × ${item.quantity}`)
-                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-                .fontColor(Constants.COLORS.PRIMARY)
+                .fontSize(this.isSeniorMode ? 14 : Constants.FONT_SIZE.SM)
+                .fontColor(this.currentColors.PRIMARY)
                 .fontWeight(FontWeight.Medium)
             }
           }
@@ -199,14 +246,16 @@ export struct LuggagePage {
           
           if (item.note) {
             Text(`备注：${item.note}`)
-              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontSize(this.isSeniorMode ? 13 : Constants.FONT_SIZE.SM)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
-              .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+              .margin({ top: this.isSeniorMode ? Constants.SPACING.XS : Constants.SPACING.XS })
           }
         }
         .width('100%')
-        .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+        .margin({ top: this.isSeniorMode ? Constants.SPACING.XS : Constants.SPACING.XS })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
@@ -236,9 +285,9 @@ export struct LuggagePage {
       }
     }
     .width('100%')
-    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.SM)
-    .backgroundColor(item.isPacked ? Constants.COLORS.SUCCESS : Constants.COLORS.CARD_BG)
-    .borderRadius(this.isSeniorMode ? Constants.RADIUS.LARGE : Constants.RADIUS.MEDIUM)
+    .padding(this.isSeniorMode ? Constants.SPACING.MD : Constants.SPACING.SM)
+    .backgroundColor(item.isPacked ? this.currentColors.SUCCESS : this.currentColors.CARD_BG)
+    .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.MEDIUM)
     .opacity(item.isPacked ? 0.7 : 1)
     .onClick(() => {
       if (this.isSeniorMode) {
@@ -252,7 +301,7 @@ export struct LuggagePage {
     Column() {
       Text(this.editingItem ? '编辑物品' : '添加物品')
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XL)
-        .fontColor(Constants.COLORS.TEXT_PRIMARY)
+        .fontColor(this.currentColors.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
       
@@ -261,7 +310,7 @@ export struct LuggagePage {
           Column() {
             Text('物品名称')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -279,7 +328,7 @@ export struct LuggagePage {
           Column() {
             Text('数量')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -298,7 +347,7 @@ export struct LuggagePage {
           Column() {
             Text('分类')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
@@ -309,7 +358,7 @@ export struct LuggagePage {
                     .fontSize(this.isSeniorMode ? 26 : 24)
                   Text(cat.label)
                     .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.XS)
-                    .fontColor(this.selectedCategory === cat.value ? Constants.COLORS.TEXT_LIGHT : Constants.COLORS.TEXT_SECONDARY)
+                    .fontColor(this.selectedCategory === cat.value ? this.currentColors.TEXT_LIGHT : this.currentColors.TEXT_SECONDARY)
                     .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -318,8 +367,8 @@ export struct LuggagePage {
                 .height(this.isSeniorMode ? 80 : 70)
                 .justifyContent(FlexAlign.Center)
                 .alignItems(HorizontalAlign.Center)
-                .backgroundColor(this.selectedCategory === cat.value ? Constants.COLORS.SECONDARY : Constants.COLORS.BACKGROUND)
-                .borderRadius(Constants.RADIUS.MEDIUM)
+                .backgroundColor(this.selectedCategory === cat.value ? this.currentColors.SECONDARY : this.currentColors.BACKGROUND)
+                .borderRadius(this.currentRadius.MEDIUM)
                 .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM, bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
                 .onClick(() => {
                   this.selectedCategory = cat.value
@@ -335,7 +384,7 @@ export struct LuggagePage {
           Column() {
             Text('备注')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -389,8 +438,8 @@ export struct LuggagePage {
     .constraintSize({
       maxHeight: this.isSeniorMode ? '85%' : '80%'
     })
-    .backgroundColor(Constants.COLORS.CARD_BG)
-    .borderRadius(Constants.RADIUS.XLARGE)
+    .backgroundColor(this.currentColors.CARD_BG)
+    .borderRadius(this.currentRadius.XLARGE)
     .shadow({
       radius: Constants.SHADOW.LARGE.radius,
       color: Constants.SHADOW.LARGE.color,
@@ -409,15 +458,11 @@ export struct LuggagePage {
             
             Text('行李清单')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XXL)
-              .fontColor(Constants.COLORS.TEXT_PRIMARY)
+              .fontColor(this.currentColors.TEXT_PRIMARY)
               .fontWeight(FontWeight.Bold)
               .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
             Blank()
-            
-            if (!this.isSeniorMode) {
-              ThemeDecoration({ currentTheme: this.currentTheme })
-            }
             
             if (!this.isSeniorMode) {
               Text('👜')
@@ -454,8 +499,8 @@ export struct LuggagePage {
         .width('100%')
         .alignItems(HorizontalAlign.Center)
         .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-        .backgroundColor(this.isSeniorMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
-        .borderRadius(this.isSeniorMode ? Constants.RADIUS.MEDIUM : Constants.RADIUS.LARGE)
+        .backgroundColor(this.isSeniorMode ? this.currentColors.BACKGROUND : this.currentColors.CARD_BG)
+        .borderRadius(this.isSeniorMode ? this.currentRadius.MEDIUM : this.currentRadius.LARGE)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
         
         if (this.luggageItems.length > 0) {
@@ -465,14 +510,14 @@ export struct LuggagePage {
                 .fontSize(this.isSeniorMode ? 24 : 24)
               Text('打包进度')
                 .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
-                .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
                 .margin({ left: Constants.SPACING.SM })
               
               Blank()
               
               Text(`${this.getPackedCount()}/${this.getTotalCount()}`)
                 .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.LG)
-                .fontColor(Constants.COLORS.SECONDARY)
+                .fontColor(this.currentColors.SECONDARY)
                 .fontWeight(FontWeight.Bold)
             }
             .width('100%')
@@ -481,19 +526,19 @@ export struct LuggagePage {
               Row()
                 .width(`${(this.getPackedCount() / this.getTotalCount()) * 100}%`)
                 .height('100%')
-                .backgroundColor(Constants.COLORS.SECONDARY)
-                .borderRadius(Constants.RADIUS.SMALL)
+                .backgroundColor(this.currentColors.SECONDARY)
+                .borderRadius(this.currentRadius.SMALL)
             }
             .width('100%')
             .height(this.isSeniorMode ? 12 : 8)
-            .backgroundColor(Constants.COLORS.BACKGROUND)
-            .borderRadius(Constants.RADIUS.SMALL)
+            .backgroundColor(this.currentColors.BACKGROUND)
+            .borderRadius(this.currentRadius.SMALL)
             .margin({ top: Constants.SPACING.XS })
           }
           .width('100%')
           .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-          .backgroundColor(Constants.COLORS.INFO)
-          .borderRadius(this.isSeniorMode ? Constants.RADIUS.LARGE : Constants.RADIUS.LARGE)
+          .backgroundColor(this.currentColors.INFO)
+          .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
           .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
         }
         

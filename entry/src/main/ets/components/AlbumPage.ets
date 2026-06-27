@@ -5,7 +5,8 @@
 import { Constants } from '../common/index'
 import { Photo } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
+import { Card, CuteButton, CuteInput, EmptyState, ConfirmDialog } from './index'
+import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 import picker from '@ohos.file.picker'
 import fs from '@ohos.file.fs'
 import image from '@ohos.multimedia.image'
@@ -14,6 +15,9 @@ import image from '@ohos.multimedia.image'
 export struct AlbumPage {
   @Prop isSeniorMode: boolean = false
   @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @Consume('currentColors') currentColors: ColorConfig
+  @Consume('currentRadius') currentRadius: RadiusConfig
+  @Consume('currentShadow') currentShadow: ShadowConfig
   @State private themeRefreshKey: number = 0
   @State photos: Photo[] = []
   @State isEditing: boolean = false
@@ -185,7 +189,7 @@ export struct AlbumPage {
           .width('100%')
           .height('100%')
           .objectFit(ImageFit.Cover)
-          .borderRadius(this.isSeniorMode ? Constants.RADIUS.LARGE : Constants.RADIUS.MEDIUM)
+          .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.MEDIUM)
         
         if (photo.note) {
           Column() {
@@ -193,11 +197,11 @@ export struct AlbumPage {
             Row() {
               Text(photo.note)
                 .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.XS)
-                .fontColor(Constants.COLORS.TEXT_LIGHT)
+                .fontColor(this.currentColors.TEXT_LIGHT)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .backgroundColor('rgba(0, 0, 0, 0.6)')
-                .borderRadius(Constants.RADIUS.SMALL)
+                .borderRadius(this.currentRadius.SMALL)
                 .padding({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : 4, right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : 4, top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 2, bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 2 })
             }
             .width('100%')
@@ -266,7 +270,7 @@ export struct AlbumPage {
           Image(this.previewPhoto.uri)
             .width('100%')
             .objectFit(ImageFit.Contain)
-            .borderRadius(this.isSeniorMode ? Constants.RADIUS.XLARGE : Constants.RADIUS.LARGE)
+            .borderRadius(this.isSeniorMode ? this.currentRadius.XLARGE : this.currentRadius.LARGE)
           
           Column() {
             Row() {
@@ -274,7 +278,7 @@ export struct AlbumPage {
                 .fontSize(this.isSeniorMode ? 28 : 16)
               Text(this.previewPhoto.date)
                 .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.SM)
-                .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
                 .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
             }
             .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
@@ -285,7 +289,7 @@ export struct AlbumPage {
                   .fontSize(this.isSeniorMode ? 28 : 16)
                 Text(this.previewPhoto.note)
                   .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.MD)
-                  .fontColor(Constants.COLORS.TEXT_PRIMARY)
+                  .fontColor(this.currentColors.TEXT_PRIMARY)
               }
               .width('100%')
               .justifyContent(FlexAlign.Center)
@@ -302,7 +306,7 @@ export struct AlbumPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(Constants.COLORS.BACKGROUND)
+    .backgroundColor(this.currentColors.BACKGROUND)
   }
   
   @Builder
@@ -310,7 +314,7 @@ export struct AlbumPage {
     Column() {
       Text('编辑备注')
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XL)
-        .fontColor(Constants.COLORS.TEXT_PRIMARY)
+        .fontColor(this.currentColors.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
       
@@ -354,8 +358,8 @@ export struct AlbumPage {
     }
     .width(this.isSeniorMode ? '92%' : '80%')
     .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.LG)
-    .backgroundColor(Constants.COLORS.CARD_BG)
-    .borderRadius(Constants.RADIUS.XLARGE)
+    .backgroundColor(this.currentColors.CARD_BG)
+    .borderRadius(this.currentRadius.XLARGE)
     .shadow({
       radius: Constants.SHADOW.LARGE.radius,
       color: Constants.SHADOW.LARGE.color,
@@ -377,15 +381,11 @@ export struct AlbumPage {
               
               Text('旅行相册')
                 .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XXL)
-                .fontColor(Constants.COLORS.TEXT_PRIMARY)
+                .fontColor(this.currentColors.TEXT_PRIMARY)
                 .fontWeight(FontWeight.Bold)
                 .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
               
               Blank()
-              
-              if (!this.isSeniorMode) {
-                ThemeDecoration({ currentTheme: this.currentTheme })
-              }
               
               if (!this.isSeniorMode) {
                 Text('🖼️')
@@ -422,8 +422,8 @@ export struct AlbumPage {
           .width('100%')
           .alignItems(HorizontalAlign.Center)
           .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-          .backgroundColor(this.isSeniorMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
-          .borderRadius(this.isSeniorMode ? Constants.RADIUS.MEDIUM : Constants.RADIUS.LARGE)
+          .backgroundColor(this.isSeniorMode ? this.currentColors.BACKGROUND : this.currentColors.CARD_BG)
+          .borderRadius(this.isSeniorMode ? this.currentRadius.MEDIUM : this.currentRadius.LARGE)
           .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
           
           if (this.photos.length === 0) {

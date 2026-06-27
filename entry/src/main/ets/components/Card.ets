@@ -28,8 +28,8 @@ export struct Card {
     .width(this.cardWidth)
     .height(this.cardHeight)
     .padding(this.cardPadding)
-    .backgroundColor(this.cardBgColor)
-    .borderRadius(this.cardRadius)
+    .backgroundColor(this.cardBgColor === Constants.COLORS.CARD_BG ? this.currentColors.CARD_BG : this.cardBgColor)
+    .borderRadius(this.cardRadius === Constants.RADIUS.LARGE ? this.currentRadius.LARGE : this.cardRadius)
     .shadow(this.cardShadow ? {
       radius: this.currentShadow.MEDIUM.radius,
       color: this.currentShadow.MEDIUM.color,

@@ -4,7 +4,8 @@
 import { Constants } from '../common/index'
 import { Bill } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { Card, CuteButton, CuteInput, CuteDatePicker, EmptyState, ConfirmDialog, ThemeDecoration } from './index'
+import { Card, CuteButton, CuteInput, CuteDatePicker, EmptyState, ConfirmDialog } from './index'
+import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 
 interface CategoryItem {
   value: string
@@ -16,6 +17,9 @@ interface CategoryItem {
 export struct BillPage {
   @Prop isSeniorMode: boolean = false
   @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @Consume('currentColors') currentColors: ColorConfig
+  @Consume('currentRadius') currentRadius: RadiusConfig
+  @Consume('currentShadow') currentShadow: ShadowConfig
   @State private themeRefreshKey: number = 0
   @State bills: Bill[] = []
   @State isEditing: boolean = false
@@ -71,7 +75,28 @@ export struct BillPage {
   async loadData() {
     const data = await this.dataStorage.getBills()
     this.bills = [...data]
-    this.selectedIds = this.bills.map(item => item.id)
+    
+    // 从存储读取已选择的ID，过滤掉已不存在的账单ID
+    const savedSelectedIdsJson = await DataStorage.getPreference('bill_selected_ids')
+    if (savedSelectedIdsJson) {
+      try {
+        const savedIds: string[] = JSON.parse(savedSelectedIdsJson)
+        const billIds = this.bills.map(item => item.id)
+        this.selectedIds = savedIds.filter(id => billIds.includes(id))
+      } catch (e) {
+        this.selectedIds = this.bills.map(item => item.id)
+      }
+    } else {
+      this.selectedIds = this.bills.map(item => item.id)
+    }
+  }
+  
+  async saveSelectedIds(): Promise<void> {
+    try {
+      await DataStorage.setPreference('bill_selected_ids', JSON.stringify(this.selectedIds))
+    } catch (e) {
+      console.error('保存勾选状态失败', e)
+    }
   }
   
   showEditDialog(item: Bill) {
@@ -125,10 +150,14 @@ export struct BillPage {
         this.formNote
       )
       this.bills.push(newItem)
+      // 新增账单默认勾选
+      this.selectedIds.push(newItem.id)
+      this.selectedIds = [...this.selectedIds]
     }
     
     this.bills = [...this.bills]
     await this.dataStorage.saveBills(this.bills)
+    await this.saveSelectedIds()
     this.resetForm()
   }
   
@@ -139,7 +168,14 @@ export struct BillPage {
   
   async deleteBill() {
     this.bills = this.bills.filter(item => item.id !== this.deleteItemId)
+    // 从已选列表中移除被删除的账单ID
+    const index = this.selectedIds.indexOf(this.deleteItemId)
+    if (index !== -1) {
+      this.selectedIds.splice(index, 1)
+      this.selectedIds = [...this.selectedIds]
+    }
     await this.dataStorage.saveBills(this.bills)
+    await this.saveSelectedIds()
     this.deleteItemId = ''
   }
   
@@ -157,14 +193,17 @@ export struct BillPage {
       this.selectedIds.push(id)
     }
     this.selectedIds = [...this.selectedIds]
+    this.saveSelectedIds()
   }
   
   selectAll() {
     this.selectedIds = this.bills.map(item => item.id)
+    this.saveSelectedIds()
   }
   
   deselectAll() {
     this.selectedIds = []
+    this.saveSelectedIds()
   }
   
   isAllSelected(): boolean {
@@ -177,57 +216,83 @@ export struct BillPage {
       Column() {
         if (this.selectedIds.includes(item.id)) {
           Text('✅')
-            .fontSize(this.isSeniorMode ? 32 : 22)
+            .fontSize(this.isSeniorMode ? 26 : 22)
         } else {
           Text('⬜')
-            .fontSize(this.isSeniorMode ? 32 : 22)
+            .fontSize(this.isSeniorMode ? 26 : 22)
         }
       }
-      .width(this.isSeniorMode ? 50 : 36)
-      .height(this.isSeniorMode ? 50 : 36)
+      .width(this.isSeniorMode ? 42 : 36)
+      .height(this.isSeniorMode ? 42 : 36)
       .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Center)
-      .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
+      .margin({ right: this.isSeniorMode ? 8 : Constants.SPACING.SM })
       .onClick(() => {
         this.toggleSelect(item.id)
       })
       
       Text(item.getCategoryEmoji())
-        .fontSize(this.isSeniorMode ? 48 : 32)
-        .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD })
+        .fontSize(this.isSeniorMode ? 36 : 32)
+        .margin({ right: this.isSeniorMode ? 12 : Constants.SPACING.MD })
       
       Column() {
         Text(item.title)
-          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.MD)
-          .fontColor(Constants.COLORS.TEXT_PRIMARY)
+          .fontSize(this.isSeniorMode ? 18 : Constants.FONT_SIZE.MD)
+          .fontColor(this.currentColors.TEXT_PRIMARY)
           .fontWeight(FontWeight.Medium)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         
-        Column() {
-          Text(item.getCategoryName())
-            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-          
-          Text(item.date)
-            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-            .fontColor(Constants.COLORS.TEXT_SECONDARY)
-            .width('100%')
-            .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+        if (this.isSeniorMode) {
+          // 老年模式：分类+日期并排一行，更小字号+紧凑间距，避免省略号
+          Row() {
+            Text(item.getCategoryName())
+              .fontSize(13)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
+              .maxLines(1)
+              .layoutWeight(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            
+            Text(item.date)
+              .fontSize(13)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .margin({ left: 4 })
+          }
+          .width('100%')
+          .margin({ top: 3 })
+        } else {
+          Column() {
+            Text(item.getCategoryName())
+              .fontSize(Constants.FONT_SIZE.SM)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
+              .width('100%')
+              .maxLines(1)
+            
+            Text(item.date)
+              .fontSize(Constants.FONT_SIZE.SM)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
+              .width('100%')
+              .maxLines(1)
+              .margin({ top: Constants.SPACING.XS })
+          }
+          .width('100%')
+          .margin({ top: Constants.SPACING.XS })
         }
-        .width('100%')
-        .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
+      .margin({ right: this.isSeniorMode ? 6 : 0 })
       
       Column() {
         Text(`¥${item.amount.toFixed(2)}`)
-          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XXL : Constants.FONT_SIZE.LG)
-          .fontColor(Constants.COLORS.ERROR)
+          .fontSize(this.isSeniorMode ? 19 : Constants.FONT_SIZE.LG)
+          .fontColor(this.currentColors.ERROR)
           .fontWeight(FontWeight.Bold)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
         
         if (!this.isSeniorMode) {
           Row() {
@@ -255,11 +320,12 @@ export struct BillPage {
         }
       }
       .alignItems(HorizontalAlign.End)
+      .constraintSize({ minWidth: this.isSeniorMode ? 76 : 90 })
     }
     .width('100%')
-    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD)
-    .backgroundColor(this.selectedIds.includes(item.id) ? Constants.COLORS.PRIMARY_LIGHT : Constants.COLORS.CARD_BG)
-    .borderRadius(Constants.RADIUS.LARGE)
+    .padding(this.isSeniorMode ? 14 : Constants.SPACING.MD)
+    .backgroundColor(this.selectedIds.includes(item.id) ? this.currentColors.PRIMARY_LIGHT : this.currentColors.CARD_BG)
+    .borderRadius(this.currentRadius.LARGE)
     .shadow({
       radius: Constants.SHADOW.SMALL.radius,
       color: Constants.SHADOW.SMALL.color,
@@ -282,7 +348,7 @@ export struct BillPage {
     Column() {
       Text(this.editingItem ? '编辑账单' : '添加账单')
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XL)
-        .fontColor(Constants.COLORS.TEXT_PRIMARY)
+        .fontColor(this.currentColors.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
       
@@ -291,7 +357,7 @@ export struct BillPage {
           Column() {
             Text('账单标题')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -309,7 +375,7 @@ export struct BillPage {
           Column() {
             Text('金额')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -328,7 +394,7 @@ export struct BillPage {
           Column() {
             Text('分类')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
@@ -339,7 +405,7 @@ export struct BillPage {
                     .fontSize(this.isSeniorMode ? 26 : 24)
                   Text(cat.label)
                     .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.XS)
-                    .fontColor(this.selectedCategory === cat.value ? Constants.COLORS.TEXT_LIGHT : Constants.COLORS.TEXT_SECONDARY)
+                    .fontColor(this.selectedCategory === cat.value ? this.currentColors.TEXT_LIGHT : this.currentColors.TEXT_SECONDARY)
                     .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -348,8 +414,8 @@ export struct BillPage {
                 .height(this.isSeniorMode ? 80 : 70)
                 .justifyContent(FlexAlign.Center)
                 .alignItems(HorizontalAlign.Center)
-                .backgroundColor(this.selectedCategory === cat.value ? Constants.COLORS.PRIMARY : Constants.COLORS.BACKGROUND)
-                .borderRadius(Constants.RADIUS.MEDIUM)
+                .backgroundColor(this.selectedCategory === cat.value ? this.currentColors.PRIMARY : this.currentColors.BACKGROUND)
+                .borderRadius(this.currentRadius.MEDIUM)
                 .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM, bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
                 .onClick(() => {
                   this.selectedCategory = cat.value
@@ -365,7 +431,7 @@ export struct BillPage {
           Column() {
             Text('日期')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -381,7 +447,7 @@ export struct BillPage {
           Column() {
             Text('备注')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-              .fontColor(Constants.COLORS.TEXT_SECONDARY)
+              .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
             
@@ -435,8 +501,8 @@ export struct BillPage {
     .constraintSize({
       maxHeight: this.isSeniorMode ? '85%' : '80%'
     })
-    .backgroundColor(Constants.COLORS.CARD_BG)
-    .borderRadius(Constants.RADIUS.XLARGE)
+    .backgroundColor(this.currentColors.CARD_BG)
+    .borderRadius(this.currentRadius.XLARGE)
     .shadow({
       radius: Constants.SHADOW.LARGE.radius,
       color: Constants.SHADOW.LARGE.color,
@@ -455,15 +521,11 @@ export struct BillPage {
             
             Text('旅行账单')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XXL)
-              .fontColor(Constants.COLORS.TEXT_PRIMARY)
+              .fontColor(this.currentColors.TEXT_PRIMARY)
               .fontWeight(FontWeight.Bold)
               .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
             
             Blank()
-            
-            if (!this.isSeniorMode) {
-              ThemeDecoration({ currentTheme: this.currentTheme })
-            }
             
             if (!this.isSeniorMode) {
               Text('💰')
@@ -500,8 +562,8 @@ export struct BillPage {
         .width('100%')
         .alignItems(HorizontalAlign.Center)
         .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-        .backgroundColor(this.isSeniorMode ? Constants.COLORS.BACKGROUND : Constants.COLORS.CARD_BG)
-        .borderRadius(this.isSeniorMode ? Constants.RADIUS.MEDIUM : Constants.RADIUS.LARGE)
+        .backgroundColor(this.isSeniorMode ? this.currentColors.BACKGROUND : this.currentColors.CARD_BG)
+        .borderRadius(this.isSeniorMode ? this.currentRadius.MEDIUM : this.currentRadius.LARGE)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
         
         if (this.bills.length > 0) {
@@ -512,13 +574,13 @@ export struct BillPage {
                     .fontSize(this.isSeniorMode ? 24 : 24)
                   Text('总支出')
                     .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
-                    .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                    .fontColor(this.currentColors.TEXT_SECONDARY)
                     .margin({ left: Constants.SPACING.SM })
                 }
                 
                 Text(`¥${this.getTotalAmount().toFixed(2)}`)
                   .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.XXL)
-                  .fontColor(Constants.COLORS.ERROR)
+                  .fontColor(this.currentColors.ERROR)
                   .fontWeight(FontWeight.Bold)
                   .margin({ top: Constants.SPACING.XS })
               }
@@ -528,11 +590,11 @@ export struct BillPage {
               Column() {
                 Text(`已选 ${this.selectedIds.length}/${this.bills.length} 项`)
                   .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
-                  .fontColor(Constants.COLORS.TEXT_SECONDARY)
+                  .fontColor(this.currentColors.TEXT_SECONDARY)
                 
                 Text(this.isAllSelected() ? '取消全选' : '全选')
                   .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.SM)
-                  .fontColor(Constants.COLORS.PRIMARY)
+                  .fontColor(this.currentColors.PRIMARY)
                   .margin({ top: Constants.SPACING.XS })
                   .onClick(() => {
                     this.isAllSelected() ? this.deselectAll() : this.selectAll()
@@ -542,8 +604,8 @@ export struct BillPage {
             }
             .width('100%')
           .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-          .backgroundColor(Constants.COLORS.WARNING)
-          .borderRadius(Constants.RADIUS.LARGE)
+          .backgroundColor(this.currentColors.WARNING)
+          .borderRadius(this.currentRadius.LARGE)
           .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
         }
         
