@@ -20,7 +20,7 @@ export interface SizeStyle {
 export struct CuteButton {
   @Prop text: string = ''
   @Prop emoji: string = ''
-  @Prop type: 'primary' | 'secondary' | 'outline' = 'primary'
+  @Prop type: 'primary' | 'secondary' | 'outline' | 'danger' = 'primary'
   @Prop btnSize: 'small' | 'medium' | 'large' = 'medium'
   @Prop disabled: boolean = false
   @Prop btnWidth: string | number = 'auto'
@@ -45,6 +45,12 @@ export struct CuteButton {
         bgColor: this.currentColors.SECONDARY,
         textColor: this.currentColors.TEXT_LIGHT,
         borderColor: this.currentColors.SECONDARY_DARK
+      }
+    } else if (this.type === 'danger') {
+      return {
+        bgColor: this.currentColors.ERROR,
+        textColor: this.currentColors.TEXT_LIGHT,
+        borderColor: this.currentColors.ERROR
       }
     } else {
       return {

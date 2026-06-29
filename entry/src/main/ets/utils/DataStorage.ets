@@ -2,7 +2,7 @@
  * 数据持久化存储工具
  */
 import preferences from '@ohos.data.preferences'
-import { Itinerary, Bill, LuggageItem, Attraction, Photo } from '../models/index'
+import { Itinerary, Bill, LuggageItem, Attraction, Photo, MoodDiary } from '../models/index'
 
 export class DataStorage {
   private static instance: DataStorage
@@ -112,6 +112,24 @@ export class DataStorage {
       const data = await this.preferences.get('photos', '[]') as string
       const items: string[] = JSON.parse(data)
       return items.map((item: string) => Photo.fromJSON(item))
+    } catch (error) {
+      return []
+    }
+  }
+  
+  async saveDiaries(diaries: MoodDiary[]): Promise<void> {
+    if (!this.preferences) return
+    const data = diaries.map(item => item.toJSON())
+    await this.preferences.put('diaries', JSON.stringify(data))
+    await this.preferences.flush()
+  }
+  
+  async getDiaries(): Promise<MoodDiary[]> {
+    if (!this.preferences) return []
+    try {
+      const data = await this.preferences.get('diaries', '[]') as string
+      const items: string[] = JSON.parse(data)
+      return items.map((item: string) => MoodDiary.fromJSON(item))
     } catch (error) {
       return []
     }

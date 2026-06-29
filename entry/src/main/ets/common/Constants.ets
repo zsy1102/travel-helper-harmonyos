@@ -18,6 +18,7 @@ export interface SpacingConfig {
   MD: number
   LG: number
   XL: number
+  XXL: number
 }
 
 // 字体大小接口
@@ -49,6 +50,7 @@ export interface SeniorSpacingConfig {
   MD: number
   LG: number
   XL: number
+  XXL: number
 }
 
 // Emoji图标接口
@@ -83,6 +85,7 @@ export interface EmojiConfig {
   CALENDAR: string
   LOCATION: string
   CLOCK: string
+  MOOD: string
 }
 
 export class Constants {
@@ -108,6 +111,7 @@ export class Constants {
     MD: 16,
     LG: 24,
     XL: 32,
+    XXL: 48,
   }
   
   static readonly FONT_SIZE: FontSizeConfig = {
@@ -136,6 +140,7 @@ export class Constants {
     MD: 20,
     LG: 28,
     XL: 40,
+    XXL: 56,
   }
   
   static readonly EMOJI: EmojiConfig = {
@@ -169,6 +174,7 @@ export class Constants {
     CALENDAR: '📅',
     LOCATION: '📍',
     CLOCK: '⏰',
+    MOOD: '📝',
   }
 }
 
