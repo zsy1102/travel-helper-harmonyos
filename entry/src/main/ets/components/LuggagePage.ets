@@ -237,6 +237,21 @@ export struct LuggagePage {
     return this.categories.find(c => c.value === this.filterCategory) || null
   }
 
+  // 根据分类获取物品列表（用于Stack叠加渲染）
+  getItemsByCategory(category: string): LuggageItem[] {
+    if (category === 'all') {
+      return this.luggageItems
+    }
+    return this.luggageItems.filter(item => item.category === category)
+  }
+
+  // 获取所有筛选分类的key（包括all）
+  getAllCategoryKeys(): string[] {
+    const keys: string[] = ['all']
+    this.categories.forEach(cat => keys.push(cat.value))
+    return keys
+  }
+
   getPackedCount(): number {
     return this.luggageItems.filter(item => item.isPacked).length
   }
@@ -675,75 +690,83 @@ export struct LuggagePage {
             }
 
             // 打包进度条
-            if (this.getFilteredItems().length > 0) {
-              Column() {
-                Row() {
-                  Text('🧳')
-                    .fontSize(this.isSeniorMode ? 24 : 24)
-                  Text(this.filterCategory === 'all' ? '打包进度' : '当前分类进度')
-                    .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
-                    .fontColor(this.currentColors.TEXT_SECONDARY)
-                    .margin({ left: Constants.SPACING.SM })
+            Column() {
+              Row() {
+                Text('🧳')
+                  .fontSize(this.isSeniorMode ? 24 : 24)
+                Text(this.filterCategory === 'all' ? '打包进度' : '当前分类进度')
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
+                  .fontColor(this.currentColors.TEXT_SECONDARY)
+                  .margin({ left: Constants.SPACING.SM })
 
-                  Blank()
+                Blank()
 
-                  Text(`${this.getFilteredPackedCount()}/${this.getFilteredTotalCount()}`)
-                    .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.LG)
-                    .fontColor(this.currentColors.SECONDARY)
-                    .fontWeight(FontWeight.Bold)
-                }
-                .width('100%')
-
-                Row() {
-                  Row()
-                    .width(`${(this.getFilteredPackedCount() / this.getFilteredTotalCount()) * 100}%`)
-                    .height('100%')
-                    .backgroundColor(this.currentColors.SECONDARY)
-                    .borderRadius(this.currentRadius.SMALL)
-                }
-                .width('100%')
-                .height(this.isSeniorMode ? 12 : 8)
-                .backgroundColor(this.currentColors.BACKGROUND)
-                .borderRadius(this.currentRadius.SMALL)
-                .margin({ top: Constants.SPACING.XS })
+                Text(`${this.getFilteredPackedCount()}/${this.getFilteredTotalCount()}`)
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.LG)
+                  .fontColor(this.currentColors.SECONDARY)
+                  .fontWeight(FontWeight.Bold)
               }
               .width('100%')
-              .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-              .backgroundColor(this.currentColors.INFO)
-              .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
-              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
-            }
 
-            // 空状态
-            if (this.getFilteredItems().length === 0) {
-              EmptyState({
-                emoji: this.filterCategory === 'all' ? '🧳' : '🔍',
-                title: this.filterCategory === 'all' ? '清单是空的' : '该分类暂无物品',
-                message: this.filterCategory === 'all' ? '开始准备你的行李吧~' : '换个分类看看吧',
-                actionText: this.filterCategory === 'all' ? '添加物品' : '查看全部',
-                isSeniorMode: this.isSeniorMode,
-                onAction: () => {
-                  if (this.filterCategory === 'all') {
-                    this.showAddDialog = true
+              Row() {
+                Row()
+                  .width(this.getFilteredTotalCount() > 0 ? `${(this.getFilteredPackedCount() / this.getFilteredTotalCount()) * 100}%` : '0%')
+                  .height('100%')
+                  .backgroundColor(this.currentColors.SECONDARY)
+                  .borderRadius(this.currentRadius.SMALL)
+              }
+              .width('100%')
+              .height(this.isSeniorMode ? 12 : 8)
+              .backgroundColor(this.currentColors.BACKGROUND)
+              .borderRadius(this.currentRadius.SMALL)
+              .margin({ top: Constants.SPACING.XS })
+            }
+            .width('100%')
+            .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+            .backgroundColor(this.currentColors.INFO)
+            .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
+            .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+
+            // Stack叠加所有分类的列表，通过opacity切换，布局完全稳定
+            Stack({ alignContent: Alignment.Top }) {
+              ForEach(this.getAllCategoryKeys(), (catKey: string) => {
+                Column() {
+                  if (this.getItemsByCategory(catKey).length === 0) {
+                    // 空状态
+                    EmptyState({
+                      emoji: catKey === 'all' ? '🧳' : '🔍',
+                      title: catKey === 'all' ? '清单是空的' : '该分类暂无物品',
+                      message: catKey === 'all' ? '开始准备你的行李吧~' : '换个分类看看吧',
+                      actionText: catKey === 'all' ? '添加物品' : '查看全部',
+                      isSeniorMode: this.isSeniorMode,
+                      onAction: () => {
+                        if (catKey === 'all') {
+                          this.showAddDialog = true
+                        } else {
+                          this.filterCategory = 'all'
+                        }
+                      }
+                    })
+                      .margin({ top: this.isSeniorMode ? 80 : 60 })
                   } else {
-                    this.filterCategory = 'all'
+                    // 物品列表
+                    Column() {
+                      ForEach(this.getItemsByCategory(catKey), (item: LuggageItem) => {
+                        Column() {
+                          this.LuggageCard(item)
+                        }
+                        .width('100%')
+                        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.SM })
+                      })
+                    }
+                    .width('100%')
                   }
                 }
-              })
-                .margin({ top: this.isSeniorMode ? 80 : 60 })
-            } else {
-              // 物品列表
-              Column() {
-                ForEach(this.getFilteredItems(), (item: LuggageItem) => {
-                  Column() {
-                    this.LuggageCard(item)
-                  }
-                  .width('100%')
-                  .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.SM })
-                })
-              }
-              .width('100%')
+                .width('100%')
+                .opacity(this.filterCategory === catKey ? 1 : 0)
+              }, (catKey: string) => catKey)
             }
+            .width('100%')
           }
           .width('100%')
         }
