@@ -1,5 +1,6 @@
+//////////////////////////////////////////////////////////////////////
 /**
- * 行李清单页面 - 完整CRUD功能
+ * 行李清单页面 - 完整CRUD功能 + 分类筛选
  */
 import { Constants } from '../common/index'
 import { LuggageItem } from '../models/index'
@@ -26,14 +27,18 @@ export struct LuggagePage {
   @State editingItem: LuggageItem | null = null
   @State showAddDialog: boolean = false
   @State selectedCategory: string = 'other'
-  
+
+  // ===== 分类筛选相关状态 =====
+  @State showFilterBar: boolean = false  // 筛选栏是否展开
+  @State filterCategory: string = 'all'  // 当前筛选的分类，all表示全部
+
   // 表单数据
   @State formName: string = ''
   @State formQuantity: string = '1'
   @State formNote: string = ''
-  
+
   private dataStorage = DataStorage.getInstance()
-  
+
   dialogController: CustomDialogController = new CustomDialogController({
     builder: ConfirmDialog({
       title: '删除物品',
@@ -47,9 +52,9 @@ export struct LuggagePage {
     }),
     autoCancel: true
   })
-  
+
   @State deleteItemId: string = ''
-  
+
   private categories: LuggageCategoryItem[] = [
     { value: 'clothing', emoji: '👕', label: '衣物' },
     { value: 'electronics', emoji: '📱', label: '电子产品' },
@@ -57,19 +62,19 @@ export struct LuggagePage {
     { value: 'documents', emoji: '📄', label: '证件文件' },
     { value: 'other', emoji: '📦', label: '其他' }
   ]
-  
+
   onThemeChange() {
     this.themeRefreshKey++
   }
-  
+
   async aboutToAppear() {
     await this.loadData()
   }
-  
+
   async aboutToReappear() {
     await this.loadData()
   }
-  
+
   async loadData() {
     const data = await this.dataStorage.getLuggageItems()
     if (data.length === 0) {
@@ -115,7 +120,7 @@ export struct LuggagePage {
     }
     this.luggageItems = [...data]
   }
-  
+
   showEditDialog(item: LuggageItem) {
     this.editingItem = item
     this.formName = item.name
@@ -124,7 +129,7 @@ export struct LuggagePage {
     this.selectedCategory = item.category
     this.isEditing = true
   }
-  
+
   resetForm() {
     this.formName = ''
     this.formQuantity = '1'
@@ -134,17 +139,17 @@ export struct LuggagePage {
     this.isEditing = false
     this.showAddDialog = false
   }
-  
+
   async saveItem() {
     if (!this.formName) {
       return
     }
-    
+
     const quantity = parseInt(this.formQuantity)
     if (isNaN(quantity) || quantity <= 0) {
       return
     }
-    
+
     if (this.editingItem) {
       const index = this.luggageItems.findIndex(item => item.id === this.editingItem!.id)
       if (index !== -1) {
@@ -165,23 +170,23 @@ export struct LuggagePage {
       )
       this.luggageItems.push(newItem)
     }
-    
+
     this.luggageItems = [...this.luggageItems]
     await this.dataStorage.saveLuggageItems(this.luggageItems)
     this.resetForm()
   }
-  
+
   confirmDelete(id: string) {
     this.deleteItemId = id
     this.dialogController.open()
   }
-  
+
   async deleteItem() {
     this.luggageItems = this.luggageItems.filter(item => item.id !== this.deleteItemId)
     await this.dataStorage.saveLuggageItems(this.luggageItems)
     this.deleteItemId = ''
   }
-  
+
   async togglePacked(id: string) {
     const index = this.luggageItems.findIndex(item => item.id === id)
     if (index !== -1) {
@@ -190,15 +195,56 @@ export struct LuggagePage {
       await this.dataStorage.saveLuggageItems(this.luggageItems)
     }
   }
-  
+
+  // ===== 筛选相关方法 =====
+
+  // 获取筛选后的物品列表
+  getFilteredItems(): LuggageItem[] {
+    if (this.filterCategory === 'all') {
+      return this.luggageItems
+    }
+    return this.luggageItems.filter(item => item.category === this.filterCategory)
+  }
+
+  // 获取当前筛选分类的打包数量
+  getFilteredPackedCount(): number {
+    return this.getFilteredItems().filter(item => item.isPacked).length
+  }
+
+  // 获取当前筛选分类的总数量
+  getFilteredTotalCount(): number {
+    return this.getFilteredItems().length
+  }
+
+  // 获取某个分类的物品数量（用于筛选栏显示）
+  getCategoryCount(categoryValue: string): number {
+    if (categoryValue === 'all') {
+      return this.luggageItems.length
+    }
+    return this.luggageItems.filter(item => item.category === categoryValue).length
+  }
+
+  // 切换筛选栏展开/收起
+  toggleFilterBar() {
+    this.showFilterBar = !this.showFilterBar
+  }
+
+  // 获取当前筛选的分类信息（用于UI显示）
+  getCurrentFilterCategory(): LuggageCategoryItem | null {
+    if (this.filterCategory === 'all') {
+      return null
+    }
+    return this.categories.find(c => c.value === this.filterCategory) || null
+  }
+
   getPackedCount(): number {
     return this.luggageItems.filter(item => item.isPacked).length
   }
-  
+
   getTotalCount(): number {
     return this.luggageItems.length
   }
-  
+
   @Builder
   LuggageCard(item: LuggageItem) {
     Row() {
@@ -211,11 +257,11 @@ export struct LuggagePage {
       }
       .width(this.isSeniorMode ? 46 : 50)
       .justifyContent(FlexAlign.Center)
-      
+
       Text(item.getCategoryEmoji())
         .fontSize(this.isSeniorMode ? 36 : 32)
         .margin({ right: this.isSeniorMode ? Constants.SPACING.SM : Constants.SPACING.MD })
-      
+
       Column() {
         Text(item.name)
           .fontSize(this.isSeniorMode ? 20 : Constants.FONT_SIZE.MD)
@@ -225,7 +271,7 @@ export struct LuggagePage {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
           .decoration({ type: item.isPacked ? TextDecorationType.LineThrough : TextDecorationType.None })
-        
+
         Column() {
           Row() {
             Text(item.getCategoryName())
@@ -234,7 +280,7 @@ export struct LuggagePage {
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .layoutWeight(1)
-            
+
             if (item.quantity > 1) {
               Text(` × ${item.quantity}`)
                 .fontSize(this.isSeniorMode ? 14 : Constants.FONT_SIZE.SM)
@@ -243,7 +289,7 @@ export struct LuggagePage {
             }
           }
           .width('100%')
-          
+
           if (item.note) {
             Text(`备注：${item.note}`)
               .fontSize(this.isSeniorMode ? 13 : Constants.FONT_SIZE.SM)
@@ -259,7 +305,7 @@ export struct LuggagePage {
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
-      
+
       if (!this.isSeniorMode) {
         Row() {
           CuteButton({
@@ -271,7 +317,7 @@ export struct LuggagePage {
               this.showEditDialog(item)
             }
           })
-          
+
           CuteButton({
             text: '',
             emoji: Constants.EMOJI.DELETE,
@@ -295,7 +341,123 @@ export struct LuggagePage {
       }
     })
   }
-  
+
+  // ===== 分类筛选栏 Builder =====
+  @Builder
+  CategoryFilterBar() {
+    Column() {
+      // 筛选栏标题行（点击可展开/收起）
+      Row() {
+        Text('🔍')
+          .fontSize(this.isSeniorMode ? 22 : 20)
+
+        Text('分类筛选')
+          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+          .fontColor(this.currentColors.TEXT_SECONDARY)
+          .margin({ left: Constants.SPACING.XS })
+
+        // 显示当前选中的分类
+        if (this.getCurrentFilterCategory()) {
+          Text(`· ${this.getCurrentFilterCategory()!.emoji} ${this.getCurrentFilterCategory()!.label}`)
+            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.XS)
+            .fontColor(this.currentColors.PRIMARY)
+            .fontWeight(FontWeight.Medium)
+            .margin({ left: Constants.SPACING.SM })
+        }
+
+        Blank()
+
+        Text(this.showFilterBar ? '收起 ▲' : '展开 ▼')
+          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.XS)
+          .fontColor(this.currentColors.TEXT_SECONDARY)
+      }
+      .width('100%')
+      .padding({
+        left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
+        right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
+        top: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
+        bottom: this.showFilterBar ? Constants.SPACING.XS : (this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM)
+      })
+      .onClick(() => {
+        this.toggleFilterBar()
+      })
+
+      // 展开时显示分类选项
+      if (this.showFilterBar) {
+        Scroll() {
+          Row() {
+            // "全部"选项
+            Column() {
+              Text('📋')
+                .fontSize(this.isSeniorMode ? 24 : 22)
+              Text('全部')
+                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.XS)
+                .fontColor(this.filterCategory === 'all' ? this.currentColors.TEXT_LIGHT : this.currentColors.TEXT_SECONDARY)
+                .margin({ top: 4 })
+                .maxLines(1)
+              Text(`${this.getCategoryCount('all')}`)
+                .fontSize(this.isSeniorMode ? 11 : 10)
+                .fontColor(this.filterCategory === 'all' ? this.currentColors.TEXT_LIGHT : this.currentColors.TEXT_SECONDARY)
+                .opacity(this.filterCategory === 'all' ? 1 : 0.6)
+                .margin({ top: 2 })
+            }
+            .width(this.isSeniorMode ? 65 : 56)
+            .height(this.isSeniorMode ? 75 : 66)
+            .justifyContent(FlexAlign.Center)
+            .alignItems(HorizontalAlign.Center)
+            .backgroundColor(this.filterCategory === 'all' ? this.currentColors.SECONDARY : this.currentColors.BACKGROUND)
+            .borderRadius(this.currentRadius.MEDIUM)
+            .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+            .onClick(() => {
+              this.filterCategory = 'all'
+            })
+
+            // 各分类选项
+            ForEach(this.categories, (cat: LuggageCategoryItem) => {
+              Column() {
+                Text(cat.emoji)
+                  .fontSize(this.isSeniorMode ? 24 : 22)
+                Text(cat.label)
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.XS)
+                  .fontColor(this.filterCategory === cat.value ? this.currentColors.TEXT_LIGHT : this.currentColors.TEXT_SECONDARY)
+                  .margin({ top: 4 })
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(`${this.getCategoryCount(cat.value)}`)
+                  .fontSize(this.isSeniorMode ? 11 : 10)
+                  .fontColor(this.filterCategory === cat.value ? this.currentColors.TEXT_LIGHT : this.currentColors.TEXT_SECONDARY)
+                  .opacity(this.filterCategory === cat.value ? 1 : 0.6)
+                  .margin({ top: 2 })
+              }
+              .width(this.isSeniorMode ? 65 : 56)
+              .height(this.isSeniorMode ? 75 : 66)
+              .justifyContent(FlexAlign.Center)
+              .alignItems(HorizontalAlign.Center)
+              .backgroundColor(this.filterCategory === cat.value ? this.currentColors.SECONDARY : this.currentColors.BACKGROUND)
+              .borderRadius(this.currentRadius.MEDIUM)
+              .margin({ right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+              .onClick(() => {
+                this.filterCategory = cat.value
+              })
+            })
+          }
+        }
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+        .width('100%')
+        .padding({
+          left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
+          right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
+          bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM
+        })
+      }
+    }
+    .width('100%')
+    .backgroundColor(this.currentColors.CARD_BG)
+    .borderRadius(this.isSeniorMode ? this.currentRadius.MEDIUM : this.currentRadius.LARGE)
+    .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+  }
+
   @Builder
   AddEditDialog() {
     Column() {
@@ -304,7 +466,7 @@ export struct LuggagePage {
         .fontColor(this.currentColors.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.LG })
-      
+
       Scroll() {
         Column() {
           Column() {
@@ -313,7 +475,7 @@ export struct LuggagePage {
               .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
-            
+
             CuteInput({
               value: $formName,
               placeholder: '例如：护照',
@@ -324,14 +486,14 @@ export struct LuggagePage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
-          
+
           Column() {
             Text('数量')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
               .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
-            
+
             CuteInput({
               value: $formQuantity,
               placeholder: '1',
@@ -343,14 +505,14 @@ export struct LuggagePage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
-          
+
           Column() {
             Text('分类')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
               .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
-            
+
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(this.categories, (cat: LuggageCategoryItem) => {
                 Column() {
@@ -380,14 +542,14 @@ export struct LuggagePage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
-          
+
           Column() {
             Text('备注')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
               .fontColor(this.currentColors.TEXT_SECONDARY)
               .width('100%')
               .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
-            
+
             CuteInput({
               value: $formNote,
               placeholder: '添加备注信息~',
@@ -403,7 +565,7 @@ export struct LuggagePage {
       }
       .width('100%')
       .layoutWeight(1)
-      
+
       Row() {
         CuteButton({
           text: '取消',
@@ -415,10 +577,10 @@ export struct LuggagePage {
             this.resetForm()
           }
         })
-        .layoutWeight(1)
-        
+          .layoutWeight(1)
+
         Blank().width(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
-        
+
         CuteButton({
           text: '保存',
           emoji: Constants.EMOJI.CONFIRM,
@@ -429,7 +591,7 @@ export struct LuggagePage {
             this.saveItem()
           }
         })
-        .layoutWeight(1)
+          .layoutWeight(1)
       }
       .width('100%')
     }
@@ -447,28 +609,29 @@ export struct LuggagePage {
       offsetY: 8
     })
   }
-  
+
   build() {
     Stack() {
       Column() {
+        // ===== 固定的顶部表头 =====
         Column() {
           Row() {
             Text(Constants.EMOJI.LUGGAGE)
               .fontSize(this.isSeniorMode ? 36 : 32)
-            
+
             Text('行李清单')
               .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.XXL)
               .fontColor(this.currentColors.TEXT_PRIMARY)
               .fontWeight(FontWeight.Bold)
               .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
-            
+
             Blank()
-            
+
             if (!this.isSeniorMode) {
               Text('👜')
                 .fontSize(20)
                 .opacity(0.6)
-              
+
               CuteButton({
                 text: '添加',
                 emoji: Constants.EMOJI.ADD,
@@ -481,7 +644,7 @@ export struct LuggagePage {
             }
           }
           .width('100%')
-          
+
           if (this.isSeniorMode) {
             CuteButton({
               text: '添加物品',
@@ -493,7 +656,7 @@ export struct LuggagePage {
                 this.showAddDialog = true
               }
             })
-            .margin({ top: Constants.SENIOR_SPACING.SM })
+              .margin({ top: Constants.SENIOR_SPACING.SM })
           }
         }
         .width('100%')
@@ -502,82 +665,97 @@ export struct LuggagePage {
         .backgroundColor(this.isSeniorMode ? this.currentColors.BACKGROUND : this.currentColors.CARD_BG)
         .borderRadius(this.isSeniorMode ? this.currentRadius.MEDIUM : this.currentRadius.LARGE)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
-        
-        if (this.luggageItems.length > 0) {
+
+        // ===== 可滑动的内容区域 =====
+        Scroll() {
           Column() {
-            Row() {
-              Text('🧳')
-                .fontSize(this.isSeniorMode ? 24 : 24)
-              Text('打包进度')
-                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
-                .fontColor(this.currentColors.TEXT_SECONDARY)
-                .margin({ left: Constants.SPACING.SM })
-              
-              Blank()
-              
-              Text(`${this.getPackedCount()}/${this.getTotalCount()}`)
-                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.LG)
-                .fontColor(this.currentColors.SECONDARY)
-                .fontWeight(FontWeight.Bold)
+            // 分类筛选栏
+            if (this.luggageItems.length > 0) {
+              this.CategoryFilterBar()
             }
-            .width('100%')
-            
-            Row() {
-              Row()
-                .width(`${(this.getPackedCount() / this.getTotalCount()) * 100}%`)
-                .height('100%')
-                .backgroundColor(this.currentColors.SECONDARY)
+
+            // 打包进度条
+            if (this.getFilteredItems().length > 0) {
+              Column() {
+                Row() {
+                  Text('🧳')
+                    .fontSize(this.isSeniorMode ? 24 : 24)
+                  Text(this.filterCategory === 'all' ? '打包进度' : '当前分类进度')
+                    .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
+                    .fontColor(this.currentColors.TEXT_SECONDARY)
+                    .margin({ left: Constants.SPACING.SM })
+
+                  Blank()
+
+                  Text(`${this.getFilteredPackedCount()}/${this.getFilteredTotalCount()}`)
+                    .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.LG)
+                    .fontColor(this.currentColors.SECONDARY)
+                    .fontWeight(FontWeight.Bold)
+                }
+                .width('100%')
+
+                Row() {
+                  Row()
+                    .width(`${(this.getFilteredPackedCount() / this.getFilteredTotalCount()) * 100}%`)
+                    .height('100%')
+                    .backgroundColor(this.currentColors.SECONDARY)
+                    .borderRadius(this.currentRadius.SMALL)
+                }
+                .width('100%')
+                .height(this.isSeniorMode ? 12 : 8)
+                .backgroundColor(this.currentColors.BACKGROUND)
                 .borderRadius(this.currentRadius.SMALL)
+                .margin({ top: Constants.SPACING.XS })
+              }
+              .width('100%')
+              .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+              .backgroundColor(this.currentColors.INFO)
+              .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
+              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
             }
-            .width('100%')
-            .height(this.isSeniorMode ? 12 : 8)
-            .backgroundColor(this.currentColors.BACKGROUND)
-            .borderRadius(this.currentRadius.SMALL)
-            .margin({ top: Constants.SPACING.XS })
-          }
-          .width('100%')
-          .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-          .backgroundColor(this.currentColors.INFO)
-          .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
-          .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
-        }
-        
-        if (this.luggageItems.length === 0) {
-          Column() {
-            Blank()
-            EmptyState({
-              emoji: '🧳',
-              title: '清单是空的',
-              message: '开始准备你的行李吧~',
-              actionText: '添加物品',
-              isSeniorMode: this.isSeniorMode,
-              onAction: () => {
-                this.showAddDialog = true
+
+            // 空状态
+            if (this.getFilteredItems().length === 0) {
+              EmptyState({
+                emoji: this.filterCategory === 'all' ? '🧳' : '🔍',
+                title: this.filterCategory === 'all' ? '清单是空的' : '该分类暂无物品',
+                message: this.filterCategory === 'all' ? '开始准备你的行李吧~' : '换个分类看看吧',
+                actionText: this.filterCategory === 'all' ? '添加物品' : '查看全部',
+                isSeniorMode: this.isSeniorMode,
+                onAction: () => {
+                  if (this.filterCategory === 'all') {
+                    this.showAddDialog = true
+                  } else {
+                    this.filterCategory = 'all'
+                  }
+                }
+              })
+                .margin({ top: this.isSeniorMode ? 80 : 60 })
+            } else {
+              // 物品列表
+              Column() {
+                ForEach(this.getFilteredItems(), (item: LuggageItem) => {
+                  Column() {
+                    this.LuggageCard(item)
+                  }
+                  .width('100%')
+                  .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.SM })
+                })
               }
-            })
-            Blank()
+              .width('100%')
+            }
           }
           .width('100%')
-          .layoutWeight(1)
-        } else {
-          List() {
-            ForEach(this.luggageItems, (item: LuggageItem) => {
-              ListItem() {
-                this.LuggageCard(item)
-              }
-              .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.SM })
-            })
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .padding({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XL : Constants.SPACING.MD })
         }
+        .scrollable(ScrollDirection.Vertical)
+        .scrollBar(BarState.Off)
+        .width('100%')
+        .layoutWeight(1)
       }
       .width('100%')
       .height('100%')
       .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-      .key(this.themeRefreshKey.toString())
-      
+
       if (this.showAddDialog || this.isEditing) {
         Column() {
           Blank()
