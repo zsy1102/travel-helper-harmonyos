@@ -1,3 +1,5 @@
+import { IdGenerator } from '../utils/index'
+
 /**
  * 同行人模型 - 用于AA分账
  */
@@ -15,14 +17,10 @@ export class Companion {
     avatar: string = '',
     emoji: string = '👤'
   ) {
-    this.id = id || this.generateId()
+    this.id = id || IdGenerator.generate(IdGenerator.PREFIX_COMPANION)
     this.name = name
     this.avatar = avatar
     this.emoji = emoji
-  }
-
-  private generateId(): string {
-    return 'companion_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   }
 
   toJSON(): string {

@@ -1,11 +1,10 @@
 /**
- * 心情日记页面 - 含日历视图、心情emoji角标、按日筛选、完整CRUD
- * ArkTS 严格模式兼容（禁止解构参数、禁止Builder内const、禁止对象字面量无声明接口）
+ * 心情日记页面 - 日期改为日历选择器 + 按钮显示修复 + 老年模式完整适配
  */
 import { Constants } from '../common/index'
 import { MoodDiary } from '../models/index'
 import { DataStorage, DateUtil, ThemeType } from '../utils/index'
-import { CuteButton } from './index'
+import { CuteButton, CuteDatePicker } from './index'
 import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 
 interface CalendarDay {
@@ -32,11 +31,10 @@ interface MoodOption {
 @Component
 export struct MoodDiaryPage {
   @Prop isSeniorMode: boolean = false
-  @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @Prop currentTheme: ThemeType = 'hellokitty'
   @Consume('currentColors') currentColors: ColorConfig
   @Consume('currentRadius') currentRadius: RadiusConfig
   @Consume('currentShadow') currentShadow: ShadowConfig
-  @State private themeRefreshKey: number = 0
 
   @State diaries: MoodDiary[] = []
   @State searchText: string = ''
@@ -52,10 +50,12 @@ export struct MoodDiaryPage {
   @State calendarYear: number = new Date().getFullYear()
   @State calendarMonth: number = new Date().getMonth()
   @State selectedDate: string | null = null
+  @State calendarDays: CalendarDay[] = []
+  @State refreshVersion: number = 0
 
   @Provide('isSeniorMode') provideIsSeniorMode: boolean = this.isSeniorMode
 
-  private dataStorage = DataStorage.getInstance()
+  private dataStorage: DataStorage = DataStorage.getInstance()
 
   private readonly moods: MoodOption[] = [
     { key: 'happy', emoji: '😊', name: '开心' },
@@ -67,15 +67,10 @@ export struct MoodDiaryPage {
   ]
 
   private readonly weekdayLabels: string[] = ['日', '一', '二', '三', '四', '五', '六']
-  private readonly rowIndexList: number[] = [0, 1, 2, 3, 4, 5]
-  private readonly colIndexList: number[] = [0, 1, 2, 3, 4, 5, 6]
+  private readonly rowCount: number[] = [0, 1, 2, 3, 4, 5]
 
   private get monthTitleStr(): string {
-    return `${this.calendarYear} 年 ${this.calendarMonth + 1} 月`
-  }
-
-  onThemeChange(): void {
-    this.themeRefreshKey++
+    return `${this.calendarYear}年${this.calendarMonth + 1}月`
   }
 
   aboutToAppear(): void {
@@ -86,13 +81,19 @@ export struct MoodDiaryPage {
     this.loadData()
   }
 
+  private refreshCalendar(): void {
+    this.calendarDays = [...this.buildCalendarDays()]
+    this.refreshVersion++
+  }
+
   private async loadData(): Promise<void> {
-    const loaded = await this.dataStorage.getDiaries()
+    const loaded: MoodDiary[] = await this.dataStorage.getDiaries()
     this.diaries = loaded.sort((a: MoodDiary, b: MoodDiary) => {
-      const dateCompare = b.date.localeCompare(a.date)
+      const dateCompare: number = b.date.localeCompare(a.date)
       if (dateCompare !== 0) return dateCompare
       return b.updatedAt - a.updatedAt
     })
+    this.refreshCalendar()
   }
 
   private async saveData(): Promise<void> {
@@ -140,9 +141,7 @@ export struct MoodDiaryPage {
   }
 
   private async addDiary(): Promise<void> {
-    if (this.diaryContent.trim() === '' && this.diaryLocation.trim() === '') return
-
-    const newDiary = new MoodDiary(
+    const newDiary: MoodDiary = new MoodDiary(
       '',
       '',
       this.diaryDate || DateUtil.getCurrentDate(),
@@ -152,46 +151,67 @@ export struct MoodDiaryPage {
     newDiary.content = this.diaryContent
     newDiary.location = this.diaryLocation
 
-    this.diaries = [newDiary, ...this.diaries].sort((a: MoodDiary, b: MoodDiary) => {
-      const dateCompare = b.date.localeCompare(a.date)
+    const newList: MoodDiary[] = [newDiary, ...this.diaries]
+    this.diaries = newList.sort((a: MoodDiary, b: MoodDiary) => {
+      const dateCompare: number = b.date.localeCompare(a.date)
       if (dateCompare !== 0) return dateCompare
       return b.updatedAt - a.updatedAt
     })
-    await this.saveData()
+
+    this.refreshCalendar()
     this.closeDialogs()
+    setTimeout(async () => {
+      await this.saveData()
+    }, 0)
   }
 
   private async updateDiary(): Promise<void> {
     if (!this.editingDiary) return
+    const targetIndex: number = this.diaries.findIndex((item: MoodDiary) => item.id === this.editingDiary!.id)
+    if (targetIndex === -1) return
 
-    this.editingDiary.mood = this.selectedMood
-    this.editingDiary.emoji = this.getMoodEmoji(this.selectedMood)
-    this.editingDiary.content = this.diaryContent
-    this.editingDiary.location = this.diaryLocation
-    this.editingDiary.date = this.diaryDate
-    this.editingDiary.updatedAt = Date.now()
+    const updatedDiary: MoodDiary = new MoodDiary(
+      this.editingDiary.id,
+      this.editingDiary.itineraryId,
+      this.diaryDate,
+      this.selectedMood
+    )
+    updatedDiary.emoji = this.getMoodEmoji(this.selectedMood)
+    updatedDiary.content = this.diaryContent
+    updatedDiary.location = this.diaryLocation
+    updatedDiary.createdAt = this.editingDiary.createdAt
+    updatedDiary.updatedAt = Date.now()
 
-    this.diaries = [...this.diaries].sort((a: MoodDiary, b: MoodDiary) => {
-      const dateCompare = b.date.localeCompare(a.date)
+    const newList: MoodDiary[] = [...this.diaries]
+    newList[targetIndex] = updatedDiary
+    this.diaries = newList.sort((a: MoodDiary, b: MoodDiary) => {
+      const dateCompare: number = b.date.localeCompare(a.date)
       if (dateCompare !== 0) return dateCompare
       return b.updatedAt - a.updatedAt
     })
-    await this.saveData()
+
+    this.refreshCalendar()
     this.closeDialogs()
+    setTimeout(async () => {
+      await this.saveData()
+    }, 0)
   }
 
   private async confirmDelete(id: string): Promise<void> {
-    this.diaries = this.diaries.filter((d: MoodDiary) => d.id !== id)
-    await this.saveData()
+    this.diaries = this.diaries.filter((item: MoodDiary) => item.id !== id)
+    this.refreshCalendar()
     this.closeDialogs()
+    setTimeout(async () => {
+      await this.saveData()
+    }, 0)
   }
 
   private getFilteredDiaries(): MoodDiary[] {
-    let result = this.diaries
+    let result: MoodDiary[] = this.diaries
     if (this.searchText.trim()) {
-      const keyword = this.searchText.trim().toLowerCase()
+      const keyword: string = this.searchText.toLowerCase().trim()
       result = result.filter((d: MoodDiary) =>
-        d.content.toLowerCase().includes(keyword) ||
+      d.content.toLowerCase().includes(keyword) ||
         d.location.toLowerCase().includes(keyword) ||
         d.date.includes(keyword)
       )
@@ -203,21 +223,20 @@ export struct MoodDiaryPage {
   }
 
   private groupDiariesByDate(diaryList: MoodDiary[]): DiaryDateGroup[] {
-    const map = new Map<string, MoodDiary[]>()
+    const map: Map<string, MoodDiary[]> = new Map<string, MoodDiary[]>()
     diaryList.forEach((d: MoodDiary) => {
       if (!map.has(d.date)) map.set(d.date, [])
       map.get(d.date)!.push(d)
     })
     const result: DiaryDateGroup[] = []
     map.forEach((value: MoodDiary[], key: string) => {
-      const group: DiaryDateGroup = { date: key, diaries: value }
-      result.push(group)
+      result.push({ date: key, diaries: value })
     })
     return result.sort((a: DiaryDateGroup, b: DiaryDateGroup) => b.date.localeCompare(a.date))
   }
 
   private buildDiaryByDateMap(): Map<string, MoodDiary[]> {
-    const map = new Map<string, MoodDiary[]>()
+    const map: Map<string, MoodDiary[]> = new Map<string, MoodDiary[]>()
     this.diaries.forEach((d: MoodDiary) => {
       if (!d.date) return
       if (!map.has(d.date)) map.set(d.date, [])
@@ -227,78 +246,79 @@ export struct MoodDiaryPage {
   }
 
   private pad2(n: number): string {
-    return n < 10 ? '0' + n : '' + n
+    return n < 10 ? '0' + n : n.toString()
   }
 
   private makeDateStr(y: number, m: number, d: number): string {
-    let yy = y
-    let mm = m
-    if (mm < 0) { yy -= 1; mm = 11 }
-    else if (mm > 11) { yy += 1; mm = 0 }
+    let yy: number = y
+    let mm: number = m
+    if (mm < 0) {
+      yy -= 1
+      mm = 11
+    } else if (mm > 11) {
+      yy += 1
+      mm = 0
+    }
     return `${yy}-${this.pad2(mm + 1)}-${this.pad2(d)}`
   }
 
   private buildCalendarDays(): CalendarDay[] {
-    const firstDay = new Date(this.calendarYear, this.calendarMonth, 1)
-    const startWeekday = firstDay.getDay()
-    const daysInMonth = new Date(this.calendarYear, this.calendarMonth + 1, 0).getDate()
-    const prevMonthDays = new Date(this.calendarYear, this.calendarMonth, 0).getDate()
-
-    const todayStr = DateUtil.getCurrentDate()
-    const diaryMap = this.buildDiaryByDateMap()
-    const sel = this.selectedDate
-
+    const firstDay: Date = new Date(this.calendarYear, this.calendarMonth, 1)
+    const startWeekday: number = firstDay.getDay()
+    const daysInMonth: number = new Date(this.calendarYear, this.calendarMonth + 1, 0).getDate()
+    const prevMonthDays: number = new Date(this.calendarYear, this.calendarMonth, 0).getDate()
+    const todayStr: string = DateUtil.getCurrentDate()
+    const diaryMap: Map<string, MoodDiary[]> = this.buildDiaryByDateMap()
+    const selDate: string | null = this.selectedDate
     const days: CalendarDay[] = []
 
-    for (let i = startWeekday - 1; i >= 0; i--) {
-      const dayNum = prevMonthDays - i
-      const d: CalendarDay = {
-        date: this.makeDateStr(this.calendarYear, this.calendarMonth - 1, dayNum),
+    for (let i: number = startWeekday - 1; i >= 0; i--) {
+      const dayNum: number = prevMonthDays - i
+      const dateStr: string = this.makeDateStr(this.calendarYear, this.calendarMonth - 1, dayNum)
+      days.push({
+        date: dateStr,
         dayNum: dayNum,
         isCurrentMonth: false,
-        isToday: false,
-        isSelected: false,
+        isToday: dateStr === todayStr,
+        isSelected: selDate === dateStr,
         moodEmoji: '',
         diaryCount: 0
-      }
-      days.push(d)
+      })
     }
 
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dateStr = `${this.calendarYear}-${this.pad2(this.calendarMonth + 1)}-${this.pad2(d)}`
-      const list = diaryMap.get(dateStr) || []
-      let latestEmoji = ''
+    for (let d: number = 1; d <= daysInMonth; d++) {
+      const dateStr: string = `${this.calendarYear}-${this.pad2(this.calendarMonth + 1)}-${this.pad2(d)}`
+      const list: MoodDiary[] = diaryMap.get(dateStr) || []
+      let latestEmoji: string = ''
       if (list.length > 0) {
-        const sorted = list.slice().sort((a: MoodDiary, b: MoodDiary) => b.updatedAt - a.updatedAt)
-        latestEmoji = sorted[0].emoji
+        const sorted: MoodDiary[] = list.slice().sort((a: MoodDiary, b: MoodDiary) => b.updatedAt - a.updatedAt)
+        latestEmoji = sorted[0].emoji || this.getMoodEmoji(sorted[0].mood)
       }
-      const day: CalendarDay = {
+      days.push({
         date: dateStr,
         dayNum: d,
         isCurrentMonth: true,
         isToday: dateStr === todayStr,
-        isSelected: sel === dateStr,
+        isSelected: selDate === dateStr,
         moodEmoji: latestEmoji,
         diaryCount: list.length
-      }
-      days.push(day)
+      })
     }
 
-    let nextIdx = 1
+    let nextIdx: number = 1
     while (days.length < 42) {
-      const d: CalendarDay = {
-        date: this.makeDateStr(this.calendarYear, this.calendarMonth + 1, nextIdx),
+      const dateStr: string = this.makeDateStr(this.calendarYear, this.calendarMonth + 1, nextIdx)
+      days.push({
+        date: dateStr,
         dayNum: nextIdx,
         isCurrentMonth: false,
-        isToday: false,
-        isSelected: false,
+        isToday: dateStr === todayStr,
+        isSelected: selDate === dateStr,
         moodEmoji: '',
         diaryCount: 0
-      }
-      days.push(d)
+      })
       nextIdx++
     }
-
     return days
   }
 
@@ -309,6 +329,7 @@ export struct MoodDiaryPage {
     } else {
       this.calendarMonth -= 1
     }
+    this.refreshCalendar()
   }
 
   private nextMonth(): void {
@@ -318,44 +339,39 @@ export struct MoodDiaryPage {
     } else {
       this.calendarMonth += 1
     }
+    this.refreshCalendar()
   }
 
   private goToday(): void {
-    const today = new Date()
+    const today: Date = new Date()
     this.calendarYear = today.getFullYear()
     this.calendarMonth = today.getMonth()
     this.selectedDate = DateUtil.getCurrentDate()
+    this.refreshCalendar()
   }
 
   private onSelectDay(day: CalendarDay): void {
     if (!day.date) return
     if (!day.isCurrentMonth) {
-      const d = new Date(day.date)
-      this.calendarYear = d.getFullYear()
-      this.calendarMonth = d.getMonth()
+      const targetDate: Date = new Date(day.date)
+      this.calendarYear = targetDate.getFullYear()
+      this.calendarMonth = targetDate.getMonth()
     }
-    if (this.selectedDate === day.date) {
-      this.selectedDate = null
-    } else {
-      this.selectedDate = day.date
-    }
+    this.selectedDate = this.selectedDate === day.date ? null : day.date
+    this.refreshCalendar()
   }
 
   private jumpToDateMonth(dateStr: string): void {
-    const parts = dateStr.split('-')
+    const parts: string[] = dateStr.split('-')
     if (parts.length < 3) return
-    const y = parseInt(parts[0], 10)
-    const m = parseInt(parts[1], 10) - 1
+    const y: number = parseInt(parts[0], 10)
+    const m: number = parseInt(parts[1], 10) - 1
     if (!isNaN(y) && !isNaN(m)) {
       this.calendarYear = y
       this.calendarMonth = m
       this.selectedDate = dateStr
+      this.refreshCalendar()
     }
-  }
-
-  private getCalendarDayAt(rowIdx: number, colIdx: number): CalendarDay {
-    const days: CalendarDay[] = this.buildCalendarDays()
-    return days[rowIdx * 7 + colIdx]
   }
 
   @Builder
@@ -364,15 +380,14 @@ export struct MoodDiaryPage {
       ForEach(this.moods, (mood: MoodOption) => {
         Column() {
           Text(mood.emoji)
-            .fontSize(this.isSeniorMode ? 32 : 28)
-
+            .fontSize(this.isSeniorMode ? 36 : 28)
           Text(mood.name)
             .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.SM)
             .fontColor(this.selectedMood === mood.key ? this.currentColors.PRIMARY : this.currentColors.TEXT_SECONDARY)
             .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
         }
-        .width(this.isSeniorMode ? 64 : 50)
-        .height(this.isSeniorMode ? 90 : 72)
+        .layoutWeight(1)
+        .height(this.isSeniorMode ? 100 : 72)
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
         .borderRadius(this.currentRadius.MEDIUM)
@@ -381,6 +396,7 @@ export struct MoodDiaryPage {
           width: this.selectedMood === mood.key ? 2 : 0,
           color: this.currentColors.PRIMARY
         })
+        .margin({ left: 2, right: 2 })
         .onClick(() => {
           this.selectedMood = mood.key
         })
@@ -391,29 +407,24 @@ export struct MoodDiaryPage {
     .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
   }
 
+  // 修改：日期改为日历选择器，和行程页组件统一
   @Builder
   DialogDateField() {
-    Row() {
-      Text('📅')
-        .fontSize(this.isSeniorMode ? 24 : 18)
-        .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+    Column() {
+      Text('日记日期')
+        .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+        .fontColor(this.currentColors.TEXT_SECONDARY)
+        .width('100%')
+        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
 
-      TextInput({ placeholder: '日期 (YYYY-MM-DD)', text: this.diaryDate })
-        .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.MD)
-        .placeholderColor(this.currentColors.TEXT_SECONDARY)
-        .onChange((value: string) => {
-          this.diaryDate = value
-        })
-        .layoutWeight(1)
-        .height(this.isSeniorMode ? 60 : 40)
-        .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
-        .backgroundColor(Color.Transparent)
+      CuteDatePicker({
+        selectedDate: $diaryDate,
+        isSeniorMode: this.isSeniorMode
+      })
     }
     .width('100%')
-    .height(this.isSeniorMode ? 60 : 40)
-    .borderRadius(this.currentRadius.MEDIUM)
-    .backgroundColor(this.currentColors.CARD_BG)
-    .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+    .alignItems(HorizontalAlign.Start)
+    .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
   }
 
   @Builder
@@ -421,12 +432,15 @@ export struct MoodDiaryPage {
     TextInput({ placeholder: '地点', text: this.diaryLocation })
       .placeholderColor(this.currentColors.TEXT_SECONDARY)
       .width('100%')
-      .height(this.isSeniorMode ? 60 : 44)
-      .padding({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD, right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
+      .height(this.isSeniorMode ? 68 : 44)
+      .padding({
+        left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD,
+        right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD
+      })
       .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
       .backgroundColor(this.currentColors.CARD_BG)
       .borderRadius(this.currentRadius.MEDIUM)
-      .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+      .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
       .onChange((value: string) => {
         this.diaryLocation = value
       })
@@ -437,7 +451,7 @@ export struct MoodDiaryPage {
     TextArea({ placeholder: '今天的心情...', text: this.diaryContent })
       .placeholderColor(this.currentColors.TEXT_SECONDARY)
       .width('100%')
-      .height(this.isSeniorMode ? 200 : 150)
+      .height(this.isSeniorMode ? 220 : 150)
       .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
       .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
       .backgroundColor(this.currentColors.CARD_BG)
@@ -459,45 +473,53 @@ export struct MoodDiaryPage {
         .textAlign(TextAlign.Center)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
 
-      this.MoodEmojiSelector()
-      this.DialogDateField()
-      this.DialogLocationField()
-      this.DialogContentField()
+      Scroll() {
+        Column() {
+          this.MoodEmojiSelector()
+          this.DialogDateField()
+          this.DialogLocationField()
+          this.DialogContentField()
+        }
+        .width('100%')
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
 
       Row() {
         CuteButton({
           text: '取消',
           emoji: '✕',
           type: 'outline',
-          btnSize: this.isSeniorMode ? 'large' : 'medium',
+          btnSize: 'medium',
           isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.closeDialogs()
           }
         })
-        .layoutWeight(1)
+          .layoutWeight(1)
+
+        Blank().width(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
 
         CuteButton({
           text: '保存',
           emoji: '💾',
           type: 'primary',
-          btnSize: this.isSeniorMode ? 'large' : 'medium',
+          btnSize: 'medium',
           isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.addDiary()
           }
         })
-        .layoutWeight(1)
-        .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
+          .layoutWeight(1)
       }
       .width('100%')
     }
-    .width(this.isSeniorMode ? '92%' : '88%')
-    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.XL : Constants.SPACING.XL)
+    .width(this.isSeniorMode ? '94%' : '88%')
+    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.XL)
     .backgroundColor(this.currentColors.BACKGROUND)
     .borderRadius(this.currentRadius.XLARGE)
     .constraintSize({
-      maxHeight: this.isSeniorMode ? '85%' : '80%'
+      maxHeight: this.isSeniorMode ? '88%' : '80%'
     })
   }
 
@@ -512,29 +534,38 @@ export struct MoodDiaryPage {
         .textAlign(TextAlign.Center)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
 
-      this.MoodEmojiSelector()
-      this.DialogDateField()
-      this.DialogLocationField()
-      this.DialogContentField()
+      Scroll() {
+        Column() {
+          this.MoodEmojiSelector()
+          this.DialogDateField()
+          this.DialogLocationField()
+          this.DialogContentField()
+        }
+        .width('100%')
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
 
       Row() {
         CuteButton({
           text: '取消',
           emoji: '✕',
           type: 'outline',
-          btnSize: this.isSeniorMode ? 'large' : 'medium',
+          btnSize: 'medium',
           isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.closeDialogs()
           }
         })
-        .layoutWeight(1)
+          .layoutWeight(1)
+
+        Blank().width(Constants.SPACING.SM)
 
         CuteButton({
           text: '删除',
           emoji: Constants.EMOJI.DELETE,
           type: 'danger',
-          btnSize: this.isSeniorMode ? 'large' : 'medium',
+          btnSize: 'medium',
           isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             if (this.editingDiary) {
@@ -542,25 +573,26 @@ export struct MoodDiaryPage {
             }
           }
         })
-        .layoutWeight(1)
-        .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.XS, right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.XS })
+          .layoutWeight(1)
+
+        Blank().width(Constants.SPACING.SM)
 
         CuteButton({
           text: '保存',
           emoji: '💾',
           type: 'primary',
-          btnSize: this.isSeniorMode ? 'large' : 'medium',
+          btnSize: 'medium',
           isSeniorMode: this.isSeniorMode,
           onBtnClick: () => {
             this.updateDiary()
           }
         })
-        .layoutWeight(1)
+          .layoutWeight(1)
       }
       .width('100%')
     }
-    .width(this.isSeniorMode ? '92%' : '88%')
-    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.XL : Constants.SPACING.XL)
+    .width(this.isSeniorMode ? '94%' : '88%')
+    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.XL)
     .backgroundColor(this.currentColors.BACKGROUND)
     .borderRadius(this.currentRadius.XLARGE)
     .constraintSize({
@@ -644,7 +676,7 @@ export struct MoodDiaryPage {
               this.openEditDialog(diary)
             }
           })
-          .margin({ left: Constants.SPACING.MD })
+            .margin({ left: Constants.SPACING.MD })
         }
       }
       .width('100%')
@@ -662,133 +694,118 @@ export struct MoodDiaryPage {
 
   @Builder
   CalendarDayCell(day: CalendarDay, weekdayIndex: number) {
-    Column() {
-      if (day.moodEmoji) {
-        Stack({ alignContent: Alignment.BottomEnd }) {
-          Text(day.moodEmoji)
-            .fontSize(this.isSeniorMode ? 30 : 26)
-            .width('100%')
-            .textAlign(TextAlign.Center)
-
-          if (day.diaryCount > 1) {
-            Text(`x${day.diaryCount}`)
-              .fontSize(this.isSeniorMode ? 10 : 9)
-              .fontColor('#FFFFFF')
-              .fontWeight(FontWeight.Bold)
-              .padding({ left: 3, right: 3, top: 0, bottom: 0 })
-              .backgroundColor(this.currentColors.PRIMARY)
-              .borderRadius(8)
-          }
-        }
-        .width('100%')
-        .height(this.isSeniorMode ? 44 : 36)
-      } else {
-        Text(`${day.dayNum}`)
-          .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.SM)
-          .fontColor(
+    Column({ space: 2 }) {
+      Text(`${day.dayNum}`)
+        .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.SM)
+        .fontColor(
+          day.isSelected ? this.currentColors.TEXT_PRIMARY :
             !day.isCurrentMonth ? this.currentColors.TEXT_LIGHT :
               (weekdayIndex === 0 || weekdayIndex === 6 ? this.currentColors.ERROR : this.currentColors.TEXT_PRIMARY)
-          )
-          .width('100%')
-          .height(this.isSeniorMode ? 44 : 36)
-          .textAlign(TextAlign.Center)
-      }
+        )
+
+      Text(day.moodEmoji)
+        .fontSize(this.isSeniorMode ? 16 : 14)
+        .opacity(day.moodEmoji ? 1 : 0)
     }
-    .width('100%')
     .layoutWeight(1)
+    .width('100%')
+    .height(this.isSeniorMode ? 68 : 56)
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
-    .padding({ top: 2, bottom: 2 })
-    .borderRadius(this.currentRadius.SMALL)
+    .borderRadius(this.currentRadius.MEDIUM)
     .backgroundColor(
       day.isSelected ? this.currentColors.PRIMARY_LIGHT :
-      day.isToday ? this.currentColors.BG : Color.Transparent
+        day.isToday ? this.currentColors.PRIMARY_LIGHT : Color.Transparent
     )
     .border({
       width: day.isToday && !day.isSelected ? 1.5 : 0,
-      color: this.currentColors.PRIMARY,
-      radius: this.currentRadius.SMALL
+      color: this.currentColors.PRIMARY
     })
-    .opacity(day.isCurrentMonth ? 1 : 0.38)
-    .onClick(() => { this.onSelectDay(day) })
+    .opacity(day.isSelected ? 1 : (day.isCurrentMonth ? 1 : 0.4))
+    .onClick(() => {
+      this.onSelectDay(day)
+    })
   }
 
   @Builder
   CalendarCard() {
-    Column() {
+    Column({ space: 8 }) {
       Row() {
         Button() {
           Text('◀')
-            .fontSize(this.isSeniorMode ? 16 : 14)
+            .fontSize(this.isSeniorMode ? 18 : 16)
             .fontColor(this.currentColors.TEXT_PRIMARY)
         }
-        .width(this.isSeniorMode ? 40 : 32)
-        .height(this.isSeniorMode ? 40 : 32)
+        .width(36)
+        .height(36)
         .backgroundColor(this.currentColors.CARD_BG)
         .borderRadius(this.currentRadius.SMALL)
-        .onClick(() => { this.prevMonth() })
+        .onClick(() => {
+          this.prevMonth()
+        })
 
-        Blank()
-
-        Text(this.monthTitleStr)
+        Text(`${this.calendarYear}年${this.calendarMonth + 1}月`)
+          .layoutWeight(1)
           .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.LG)
-          .fontColor(this.currentColors.TEXT_PRIMARY)
+          .fontColor('#333333')
           .fontWeight(FontWeight.Bold)
+          .textAlign(TextAlign.Center)
+          .maxLines(1)
 
-        Blank()
-
-        Row() {
+        Row({ space: 6 }) {
           Button() {
             Text('今')
-              .fontSize(this.isSeniorMode ? 13 : 11)
+              .fontSize(this.isSeniorMode ? 14 : 12)
               .fontColor(this.currentColors.PRIMARY)
           }
-          .width(this.isSeniorMode ? 40 : 36)
-          .height(this.isSeniorMode ? 32 : 26)
+          .width(40)
+          .height(28)
           .backgroundColor(this.currentColors.PRIMARY_LIGHT)
           .borderRadius(this.currentRadius.SMALL)
-          .margin({ right: 6 })
-          .onClick(() => { this.goToday() })
+          .onClick(() => {
+            this.goToday()
+          })
 
           Button() {
             Text('▶')
-              .fontSize(this.isSeniorMode ? 16 : 14)
+              .fontSize(this.isSeniorMode ? 18 : 16)
               .fontColor(this.currentColors.TEXT_PRIMARY)
           }
-          .width(this.isSeniorMode ? 40 : 32)
-          .height(this.isSeniorMode ? 40 : 32)
+          .width(36)
+          .height(36)
           .backgroundColor(this.currentColors.CARD_BG)
           .borderRadius(this.currentRadius.SMALL)
-          .onClick(() => { this.nextMonth() })
+          .onClick(() => {
+            this.nextMonth()
+          })
         }
       }
       .width('100%')
-      .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
 
       Row() {
-        ForEach(this.weekdayLabels, (w: string, idx: number) => {
-          Text(w)
+        ForEach(this.weekdayLabels, (label: string, idx: number) => {
+          Text(label)
             .fontSize(this.isSeniorMode ? 14 : 12)
             .fontColor(idx === 0 || idx === 6 ? this.currentColors.ERROR : this.currentColors.TEXT_SECONDARY)
             .fontWeight(FontWeight.Medium)
             .textAlign(TextAlign.Center)
             .layoutWeight(1)
-        }, (w: string, idx: number) => `weekday_${idx}`)
+        }, (idx: number) => `week_${idx}_${this.refreshVersion}`)
       }
       .width('100%')
-      .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
 
-      ForEach(this.rowIndexList, (rowIdx: number) => {
-        Row() {
-          ForEach(this.colIndexList, (colIdx: number) => {
-            this.CalendarDayCell(this.getCalendarDayAt(rowIdx, colIdx), colIdx)
-          }, (colIdx: number) => `cal_col_${rowIdx}_${colIdx}`)
+      ForEach(this.rowCount, (rowIdx: number) => {
+        Row({ space: 0 }) {
+          ForEach(this.calendarDays.slice(rowIdx * 7, rowIdx * 7 + 7), (day: CalendarDay, colIdx: number) => {
+            this.CalendarDayCell(day, colIdx)
+          }, (day: CalendarDay) => `day_${day.date}_${rowIdx}_${this.refreshVersion}`)
         }
         .width('100%')
-      }, (rowIdx: number) => `cal_row_${rowIdx}`)
+      }, (rowIdx: number) => `row_${rowIdx}_${this.refreshVersion}`)
     }
     .width('100%')
-    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
+    .padding(Constants.SPACING.MD)
+    .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
     .backgroundColor(this.currentColors.CARD_BG)
     .borderRadius(this.currentRadius.LARGE)
     .shadow({
@@ -802,7 +819,7 @@ export struct MoodDiaryPage {
   @Builder
   SelectedDateBar() {
     Row() {
-      Text(`📅 ${this.selectedDate}`)
+      Text(`📅 ${this.selectedDate || ''}`)
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.SM)
         .fontColor(this.currentColors.PRIMARY)
         .fontWeight(FontWeight.Medium)
@@ -816,10 +833,13 @@ export struct MoodDiaryPage {
       }
       .height(this.isSeniorMode ? 30 : 24)
       .backgroundColor(this.currentColors.CARD_BG)
-      .border({ width: 1, color: this.currentColors.TEXT_LIGHT, radius: this.currentRadius.MEDIUM })
+      .border({ width: 1, color: this.currentColors.TEXT_LIGHT })
       .borderRadius(this.currentRadius.MEDIUM)
       .padding({ left: 8, right: 8 })
-      .onClick(() => { this.selectedDate = null })
+      .onClick(() => {
+        this.selectedDate = null
+        this.refreshCalendar()
+      })
     }
     .width('100%')
     .padding({ left: Constants.SPACING.MD, right: Constants.SPACING.MD, top: 8, bottom: 8 })
@@ -861,7 +881,10 @@ export struct MoodDiaryPage {
     }
     .width('100%')
     .height(this.isSeniorMode ? 56 : 42)
-    .padding({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD, right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
+    .padding({
+      left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD,
+      right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD
+    })
     .backgroundColor(this.currentColors.CARD_BG)
     .borderRadius(this.currentRadius.LARGE)
     .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
@@ -874,7 +897,7 @@ export struct MoodDiaryPage {
         .fontSize(this.isSeniorMode ? 96 : 80)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
 
-      Text(`${this.selectedDate} 还没有心情日记`)
+      Text(`${this.selectedDate || ''} 还没有心情日记`)
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.LG)
         .fontColor(this.currentColors.TEXT_PRIMARY)
         .fontWeight(FontWeight.Bold)
@@ -900,7 +923,6 @@ export struct MoodDiaryPage {
           }
         }
       })
-      .width('70%')
     }
     .width('100%')
     .justifyContent(FlexAlign.Center)
@@ -936,7 +958,6 @@ export struct MoodDiaryPage {
           this.openAddDialog()
         }
       })
-      .width('70%')
     }
     .width('100%')
     .justifyContent(FlexAlign.Center)
@@ -970,11 +991,11 @@ export struct MoodDiaryPage {
             }
             .width('100%')
             .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
-          }, (d: MoodDiary) => d.id)
+          }, (d: MoodDiary) => `${d.id}_${this.refreshVersion}`)
         }
         .width('100%')
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.XS })
-      }, (g: DiaryDateGroup) => g.date)
+      }, (g: DiaryDateGroup) => `${g.date}_${this.refreshVersion}`)
     }
     .width('100%')
   }
@@ -982,42 +1003,37 @@ export struct MoodDiaryPage {
   build() {
     Stack() {
       Column() {
+        // 统一卡片式头部
         Row() {
-          Text('心情日记')
-            .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XXXL : Constants.FONT_SIZE.XXL)
-            .fontColor(this.currentColors.TEXT_PRIMARY)
-            .fontWeight(FontWeight.Bold)
-
-          Blank()
-
-          Button() {
-            Text('+')
-              .fontSize(24)
-              .fontColor('#FFFFFF')
+          Row() {
+            Text(Constants.EMOJI.MOOD)
+              .fontSize(this.isSeniorMode ? 40 : 32)
+            Text('心情日记')
+              .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XXL : Constants.FONT_SIZE.XXL)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(this.currentColors.TEXT_PRIMARY)
+              .margin({ left: Constants.SPACING.SM })
           }
-          .width(this.isSeniorMode ? 56 : 44)
-          .height(this.isSeniorMode ? 56 : 44)
-          .backgroundColor(this.currentColors.PRIMARY)
-          .borderRadius(22)
-          .onClick(() => {
-            this.openAddDialog()
+          Blank()
+          CuteButton({
+            text: '添加',
+            emoji: '+',
+            type: 'primary',
+            btnSize: this.isSeniorMode ? 'medium' : 'small',
+            onBtnClick: () => {
+              this.openAddDialog()
+            }
           })
         }
         .width('100%')
-        .margin({
-          left: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.LG,
-          right: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.LG,
-          top: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD,
-          bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD
-        })
+        .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
+        .backgroundColor(this.currentColors.CARD_BG)
+        .borderRadius(this.currentRadius.LARGE)
+        .margin({ bottom: Constants.SPACING.MD })
 
         Scroll() {
           Column() {
-            Column() {
-              this.CalendarCard()
-            }
-            .width('100%')
-            .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
+            this.CalendarCard()
 
             if (this.selectedDate) {
               this.SelectedDateBar()
@@ -1037,8 +1053,6 @@ export struct MoodDiaryPage {
           }
           .width('100%')
           .padding({
-            left: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.LG,
-            right: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.LG,
             bottom: (this.isSeniorMode ? Constants.SENIOR_SPACING.XXL : Constants.SPACING.XXL) + 64
           })
         }
@@ -1047,8 +1061,10 @@ export struct MoodDiaryPage {
       }
       .width('100%')
       .height('100%')
+      .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
       .backgroundColor(this.currentColors.BACKGROUND)
 
+      // 弹窗遮罩 + 内容
       if (this.showAddDialog || this.showEditDialog) {
         Column() {
           Blank()

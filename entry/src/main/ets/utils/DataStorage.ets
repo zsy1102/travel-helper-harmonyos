@@ -3,6 +3,7 @@
  */
 import preferences from '@ohos.data.preferences'
 import { Itinerary, Bill, LuggageItem, Attraction, Photo, MoodDiary } from '../models/index'
+import { saveListToPrefs, loadListFromPrefs, ISerializableModelConstructor } from './StorageHelper'
 
 export class DataStorage {
   private static instance: DataStorage
@@ -28,111 +29,51 @@ export class DataStorage {
   }
   
   async saveItineraries(itineraries: Itinerary[]): Promise<void> {
-    if (!this.preferences) return
-    const data = itineraries.map(item => item.toJSON())
-    await this.preferences.put('itineraries', JSON.stringify(data))
-    await this.preferences.flush()
+    await saveListToPrefs(this.preferences, 'itineraries', itineraries)
   }
-  
+
   async getItineraries(): Promise<Itinerary[]> {
-    if (!this.preferences) return []
-    try {
-      const data = await this.preferences.get('itineraries', '[]') as string
-      const items: string[] = JSON.parse(data)
-      return items.map((item: string) => Itinerary.fromJSON(item))
-    } catch (error) {
-      return []
-    }
+    return await loadListFromPrefs(this.preferences, 'itineraries', Itinerary as ISerializableModelConstructor<Itinerary>)
   }
   
   async saveBills(bills: Bill[]): Promise<void> {
-    if (!this.preferences) return
-    const data = bills.map(item => item.toJSON())
-    await this.preferences.put('bills', JSON.stringify(data))
-    await this.preferences.flush()
+    await saveListToPrefs(this.preferences, 'bills', bills)
   }
-  
+
   async getBills(): Promise<Bill[]> {
-    if (!this.preferences) return []
-    try {
-      const data = await this.preferences.get('bills', '[]') as string
-      const items: string[] = JSON.parse(data)
-      return items.map((item: string) => Bill.fromJSON(item))
-    } catch (error) {
-      return []
-    }
+    return await loadListFromPrefs(this.preferences, 'bills', Bill as ISerializableModelConstructor<Bill>)
   }
   
   async saveLuggageItems(items: LuggageItem[]): Promise<void> {
-    if (!this.preferences) return
-    const data = items.map(item => item.toJSON())
-    await this.preferences.put('luggageItems', JSON.stringify(data))
-    await this.preferences.flush()
+    await saveListToPrefs(this.preferences, 'luggageItems', items)
   }
-  
+
   async getLuggageItems(): Promise<LuggageItem[]> {
-    if (!this.preferences) return []
-    try {
-      const data = await this.preferences.get('luggageItems', '[]') as string
-      const items: string[] = JSON.parse(data)
-      return items.map((item: string) => LuggageItem.fromJSON(item))
-    } catch (error) {
-      return []
-    }
+    return await loadListFromPrefs(this.preferences, 'luggageItems', LuggageItem as ISerializableModelConstructor<LuggageItem>)
   }
   
   async saveAttractions(attractions: Attraction[]): Promise<void> {
-    if (!this.preferences) return
-    const data = attractions.map(item => item.toJSON())
-    await this.preferences.put('attractions', JSON.stringify(data))
-    await this.preferences.flush()
+    await saveListToPrefs(this.preferences, 'attractions', attractions)
   }
-  
+
   async getAttractions(): Promise<Attraction[]> {
-    if (!this.preferences) return []
-    try {
-      const data = await this.preferences.get('attractions', '[]') as string
-      const items: string[] = JSON.parse(data)
-      return items.map((item: string) => Attraction.fromJSON(item))
-    } catch (error) {
-      return []
-    }
+    return await loadListFromPrefs(this.preferences, 'attractions', Attraction as ISerializableModelConstructor<Attraction>)
   }
   
   async savePhotos(photos: Photo[]): Promise<void> {
-    if (!this.preferences) return
-    const data = photos.map(item => item.toJSON())
-    await this.preferences.put('photos', JSON.stringify(data))
-    await this.preferences.flush()
+    await saveListToPrefs(this.preferences, 'photos', photos)
   }
-  
+
   async getPhotos(): Promise<Photo[]> {
-    if (!this.preferences) return []
-    try {
-      const data = await this.preferences.get('photos', '[]') as string
-      const items: string[] = JSON.parse(data)
-      return items.map((item: string) => Photo.fromJSON(item))
-    } catch (error) {
-      return []
-    }
+    return await loadListFromPrefs(this.preferences, 'photos', Photo as ISerializableModelConstructor<Photo>)
   }
   
   async saveDiaries(diaries: MoodDiary[]): Promise<void> {
-    if (!this.preferences) return
-    const data = diaries.map(item => item.toJSON())
-    await this.preferences.put('diaries', JSON.stringify(data))
-    await this.preferences.flush()
+    await saveListToPrefs(this.preferences, 'diaries', diaries)
   }
-  
+
   async getDiaries(): Promise<MoodDiary[]> {
-    if (!this.preferences) return []
-    try {
-      const data = await this.preferences.get('diaries', '[]') as string
-      const items: string[] = JSON.parse(data)
-      return items.map((item: string) => MoodDiary.fromJSON(item))
-    } catch (error) {
-      return []
-    }
+    return await loadListFromPrefs(this.preferences, 'diaries', MoodDiary as ISerializableModelConstructor<MoodDiary>)
   }
   
   async saveTheme(theme: string): Promise<void> {

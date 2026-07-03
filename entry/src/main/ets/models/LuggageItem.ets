@@ -1,3 +1,5 @@
+import { IdGenerator } from '../utils/index'
+
 /**
  * 行李项数据模型
  */
@@ -21,17 +23,13 @@ export class LuggageItem {
     quantity: number = 1,
     note: string = ''
   ) {
-    this.id = id || this.generateId()
+    this.id = id || IdGenerator.generate(IdGenerator.PREFIX_LUGGAGE)
     this.itineraryId = itineraryId
     this.name = name
     this.category = category
     this.isPacked = isPacked
     this.quantity = quantity
     this.note = note
-  }
-  
-  private generateId(): string {
-    return 'luggage_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   }
   
   getCategoryEmoji(): string {

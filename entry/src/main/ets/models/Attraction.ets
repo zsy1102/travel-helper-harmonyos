@@ -1,3 +1,5 @@
+import { IdGenerator } from '../utils/index'
+
 /**
  * 景点数据模型
  */
@@ -27,7 +29,7 @@ export class Attraction {
     coverImage: string = '',
     note: string = ''
   ) {
-    this.id = id || this.generateId()
+    this.id = id || IdGenerator.generate(IdGenerator.PREFIX_ATTRACTION)
     this.itineraryId = itineraryId
     this.name = name
     this.location = location
@@ -37,10 +39,6 @@ export class Attraction {
     this.isVisited = isVisited
     this.coverImage = coverImage
     this.note = note
-  }
-  
-  private generateId(): string {
-    return 'attraction_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   }
   
   getRatingStars(): string {

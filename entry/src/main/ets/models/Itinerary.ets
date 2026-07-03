@@ -1,3 +1,5 @@
+import { IdGenerator } from '../utils/index'
+
 /**
  * 行程数据模型
  */
@@ -22,17 +24,13 @@ export class Itinerary {
     description: string = '',
     coverImage: string = ''
   ) {
-    this.id = id || this.generateId()
+    this.id = id || IdGenerator.generate(IdGenerator.PREFIX_ITINERARY)
     this.title = title
     this.destination = destination
     this.startDate = startDate
     this.endDate = endDate
     this.description = description
     this.coverImage = coverImage
-  }
-  
-  private generateId(): string {
-    return 'itinerary_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   }
   
   toJSON(): string {

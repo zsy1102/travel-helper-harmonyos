@@ -3,32 +3,11 @@
  */
 import { Constants } from '../common/index'
 import { Attraction } from '../models/index'
-import { DataStorage, DateUtil, ThemeType } from '../utils/index'
+import { DataStorage, DateUtil, ThemeType, AIClient } from '../utils/index'
+import { GuideSpot, GuideFood, TravelGuide } from '../utils/AIClient'
 import { Card, CuteButton, CuteInput, CuteDatePicker, CuteLocationPicker, EmptyState, ConfirmDialog } from './index'
 import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
-
-interface GuideSpot {
-  name: string
-  description: string
-  tip: string
-}
-
-interface GuideFood {
-  name: string
-  description: string
-}
-
-interface TravelGuide {
-  id: string
-  name: string
-  emoji: string
-  location: string
-  intro: string
-  rating: number
-  spots: GuideSpot[]
-  foods: GuideFood[]
-  tips: string[]
-}
+import prompt from '@ohos.promptAction'
 
 @Component
 export struct AttractionPage {
@@ -47,8 +26,13 @@ export struct AttractionPage {
   
   @State showGuideDialog: boolean = false
   @State currentGuide: TravelGuide | null = null
-  
-  private hotGuides: TravelGuide[] = [
+  // AI 生成攻略相关状态
+  private aiClient: AIClient = AIClient.getInstance()
+  @State showAIDialog: boolean = false
+  @State aiCityInput: string = ''
+  @State isGenerating: boolean = false
+
+  @State hotGuides: TravelGuide[] = [
     {
       id: 'tokyo',
       name: '东京',
@@ -1141,6 +1125,22 @@ export struct AttractionPage {
           .fontColor(this.currentColors.TEXT_PRIMARY)
           .fontWeight(FontWeight.Bold)
           .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : 4 })
+
+        Blank()
+
+        // AI 生成攻略入口按钮
+        CuteButton({
+          text: 'AI 生成',
+          emoji: '🤖',
+          type: 'primary',
+          btnSize: this.isSeniorMode ? 'medium' : 'small',
+          isSeniorMode: this.isSeniorMode,
+          onBtnClick: () => {
+            this.showAIDialog = true
+            this.aiCityInput = ''
+          }
+        })
+          .margin({ left: 0 })
       }
       .width('100%')
       .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
@@ -1511,6 +1511,242 @@ export struct AttractionPage {
           this.showGuideDialog = false
           this.currentGuide = null
         })
+      }
+
+      // AI 生成攻略弹窗
+      if (this.showAIDialog) {
+        Stack() {
+          // 半透明遮罩
+          Column()
+            .width('100%')
+            .height('100%')
+            .backgroundColor('rgba(0, 0, 0, 0.5)')
+            .onClick(() => {
+              if (!this.isGenerating) {
+                this.showAIDialog = false
+              }
+            })
+
+          // 弹窗主体
+          Column() {
+            Row() {
+              Text('🤖')
+                .fontSize(this.isSeniorMode ? 36 : 28)
+              Text('AI 生成旅行攻略')
+                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.LG : Constants.FONT_SIZE.LG)
+                .fontColor(this.currentColors.TEXT_PRIMARY)
+                .fontWeight(FontWeight.Bold)
+                .margin({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+              Blank()
+              if (!this.isGenerating) {
+                Text('✕')
+                  .fontSize(this.isSeniorMode ? 28 : 22)
+                  .fontColor(this.currentColors.TEXT_SECONDARY)
+                  .onClick(() => {
+                    this.showAIDialog = false
+                  })
+              }
+            }
+            .width('100%')
+            .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.LG })
+
+            Column() {
+              Text('输入城市名')
+                .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.SM)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
+                .width('100%')
+                .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+
+              CuteInput({
+                placeholder: '例如：西安、重庆、成都',
+                value: $aiCityInput,
+                emoji: '🌆',
+                isSeniorMode: this.isSeniorMode
+              })
+                .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
+
+              // 快捷城市推荐
+              if (!this.isGenerating) {
+                Text('💡 热门城市，点击直接生成：')
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.XS)
+                  .fontColor(this.currentColors.TEXT_SECONDARY)
+                  .width('100%')
+                  .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+
+                Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
+                  ForEach(['西安', '重庆', '成都', '北京', '上海', '长沙', '厦门', '三亚'], (c: string) => {
+                    Text(c)
+                      .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.SM)
+                      .fontColor(this.currentColors.PRIMARY)
+                      .padding({
+                        left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM,
+                        right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM,
+                        top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS,
+                        bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS
+                      })
+                      .backgroundColor(this.currentColors.PRIMARY_LIGHT)
+                      .borderRadius(this.currentRadius.MEDIUM)
+                      .margin({
+                        right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
+                        bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM
+                      })
+                      .onClick(() => {
+                        this.aiCityInput = c
+                      })
+                  }, (c: string) => c)
+                }
+                .width('100%')
+                .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.MD })
+              }
+            }
+            .alignItems(HorizontalAlign.Start)
+            .width('100%')
+
+            // Loading 或 操作按钮
+            if (this.isGenerating) {
+              Column() {
+                LoadingProgress()
+                  .color(this.currentColors.PRIMARY)
+                  .width(this.isSeniorMode ? 48 : 36)
+                  .height(this.isSeniorMode ? 48 : 36)
+                Text('AI 正在精心撰写攻略...')
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.MD : Constants.FONT_SIZE.MD)
+                  .fontColor(this.currentColors.TEXT_PRIMARY)
+                  .fontWeight(FontWeight.Medium)
+                  .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
+                Text('大约需要 1 秒，请稍候 ✨')
+                  .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.SM : Constants.FONT_SIZE.SM)
+                  .fontColor(this.currentColors.TEXT_SECONDARY)
+                  .margin({ top: this.isSeniorMode ? Constants.SENIOR_SPACING.XS : Constants.SPACING.XS })
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Center)
+              .padding({
+                top: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM,
+                bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM
+              })
+            } else {
+              Row() {
+                CuteButton({
+                  text: '取消',
+                  type: 'outline',
+                  btnSize: this.isSeniorMode ? 'medium' : 'medium',
+                  isSeniorMode: this.isSeniorMode,
+                  onBtnClick: () => {
+                    this.showAIDialog = false
+                  }
+                })
+                  .layoutWeight(1)
+
+                Blank().width(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
+
+                CuteButton({
+                  text: '生成攻略',
+                  emoji: '✨',
+                  type: 'primary',
+                  btnSize: this.isSeniorMode ? 'medium' : 'medium',
+                  isSeniorMode: this.isSeniorMode,
+                  onBtnClick: async () => {
+                    const input = this.aiCityInput.trim()
+                    if (!input) {
+                      prompt.showToast({ message: '请先输入城市名' })
+                      return
+                    }
+                    // 👇 第0步：先在本地 hotGuides 里查是否已有该城市的真实攻略（名字完全一致），有就直接用（避免调AI失败把真实攻略覆盖了）
+                    const localGuide: TravelGuide | undefined = this.hotGuides.find((g: TravelGuide) => {
+                      if (g.name === input) return true
+                      // 模糊匹配：hotGuides[i].name 包含 input，或反过来
+                      return g.name.indexOf(input) >= 0 || input.indexOf(g.name) >= 0
+                    })
+                    if (localGuide !== undefined) {
+                      const intro: string = localGuide.intro || ''
+                      const isBadIntro: boolean =
+                        intro.indexOf('无法连接网络') >= 0 ||
+                        intro.indexOf('通用旅行建议') >= 0 ||
+                        intro.indexOf('连接不稳定') >= 0 ||
+                        intro.indexOf('异常') >= 0 ||
+                        intro.indexOf('接口') >= 0
+                      // 本地已经有好的攻略（不是失败兜底），直接打开详情，不调AI
+                      if (!isBadIntro) {
+                        prompt.showToast({ message: `已加载「${localGuide.name}」本地攻略 ✅` })
+                        this.currentGuide = localGuide
+                        this.showGuideDialog = true
+                        this.isGenerating = false
+                        this.showAIDialog = false
+                        return
+                      }
+                    }
+                    this.isGenerating = true
+                    try {
+                      const guide: TravelGuide = await this.aiClient.generateTravelGuide(input)
+                      // 1. 优化同名攻略更新：只有新攻略比旧攻略好（新的不是失败兜底）才替换；否则保留本地好的
+                      const existingIdx: number = this.hotGuides.findIndex((g: TravelGuide) => {
+                        return g.name === guide.name ||
+                          g.name.indexOf(guide.name) >= 0 ||
+                          guide.name.indexOf(g.name) >= 0
+                      })
+                      const newGuideIntro: string = guide.intro || ''
+                      const newIsBad: boolean =
+                        newGuideIntro.indexOf('无法连接网络') >= 0 ||
+                        newGuideIntro.indexOf('通用旅行建议') >= 0 ||
+                        newGuideIntro.indexOf('连接不稳定') >= 0 ||
+                        newGuideIntro.indexOf('异常') >= 0 ||
+                        newGuideIntro.indexOf('接口') >= 0
+                      if (existingIdx >= 0) {
+                        const existingGuide: TravelGuide = this.hotGuides[existingIdx]
+                        const oldIntro: string = existingGuide.intro || ''
+                        const oldIsBad: boolean =
+                          oldIntro.indexOf('无法连接网络') >= 0 ||
+                          oldIntro.indexOf('通用旅行建议') >= 0 ||
+                          oldIntro.indexOf('连接不稳定') >= 0 ||
+                          oldIntro.indexOf('异常') >= 0 ||
+                          oldIntro.indexOf('接口') >= 0
+                        // 新攻略是好的 → 替换；新是坏的但旧也是坏的 → 替换新的；新是坏的旧是好的 → 保留旧的不动
+                        if (!newIsBad || oldIsBad) {
+                          const copy: TravelGuide[] = this.hotGuides.slice()
+                          copy[existingIdx] = guide
+                          // 把新生成的移到最前面
+                          const saved: TravelGuide = copy.splice(existingIdx, 1)[0]
+                          copy.unshift(saved)
+                          this.hotGuides = copy
+                        }
+                      } else {
+                        // 2. 没有同名攻略，新生成的放到最前面
+                        this.hotGuides = [guide, ...this.hotGuides]
+                      }
+                      // 3. 自动打开攻略详情
+                      this.currentGuide = guide
+                      this.showGuideDialog = true
+                      prompt.showToast({ message: `已生成「${guide.name}」攻略 ✅` })
+                    } catch (e) {
+                      console.error('AI generate guide error:', JSON.stringify(e))
+                      prompt.showToast({ message: '生成失败，请重试' })
+                    } finally {
+                      this.isGenerating = false
+                      this.showAIDialog = false
+                    }
+                  }
+                })
+                  .layoutWeight(1)
+              }
+              .width('100%')
+            }
+          }
+          .width(this.isSeniorMode ? '92%' : '82%')
+          .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.LG)
+          .backgroundColor(this.currentColors.CARD_BG)
+          .borderRadius(this.currentRadius.XLARGE)
+          .shadow({
+            radius: Constants.SHADOW.LARGE.radius,
+            color: Constants.SHADOW.LARGE.color,
+            offsetX: 0,
+            offsetY: 8
+          })
+        }
+        .width('100%')
+        .height('100%')
+        .alignContent(Alignment.Center)
+        .zIndex(999)
       }
     }
     .width('100%')

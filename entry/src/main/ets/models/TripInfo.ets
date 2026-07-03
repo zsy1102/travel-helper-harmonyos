@@ -1,3 +1,5 @@
+import { IdGenerator } from '../utils/index'
+
 /**
  * 旅行信息模型 - 用于倒计时和临行提醒
  */
@@ -15,14 +17,10 @@ export class CheckItem {
     isChecked: boolean = false,
     emoji: string = '✅'
   ) {
-    this.id = id || this.generateId()
+    this.id = id || IdGenerator.generate('check')
     this.content = content
     this.isChecked = isChecked
     this.emoji = emoji
-  }
-
-  private generateId(): string {
-    return 'check_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   }
 
   toJSON(): string {
@@ -65,15 +63,11 @@ export class TripInfo {
     departureTime: string = '08:00',
     destination: string = ''
   ) {
-    this.id = id || this.generateId()
+    this.id = id || IdGenerator.generate('tripinfo')
     this.itineraryId = itineraryId
     this.departureDate = departureDate
     this.departureTime = departureTime
     this.destination = destination
-  }
-
-  private generateId(): string {
-    return 'tripinfo_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   }
 
   // 默认临行检查项

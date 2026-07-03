@@ -67,12 +67,36 @@ export struct LuggagePage {
     this.themeRefreshKey++
   }
 
-  async aboutToAppear() {
-    await this.loadData()
+  /**
+   * ⚠️ 修复：aboutToAppear 绝对不能用 async + await loadData() 阻塞
+   * —— 否则会导致：组件创建后 1-2 秒才 first render（因为 aboutToAppear 执行完才会 build），切换卡顿
+   * 正确方式：同步方法立刻返回，异步加载 loadData()，第一帧先显示已有 luggageItems（或空数组），数据回来后 setState 刷新
+   */
+  aboutToAppear(): void {
+    // 立刻返回，不阻塞 first render
+    this._loadDataNonBlocking(false)
   }
 
-  async aboutToReappear() {
-    await this.loadData()
+  aboutToReappear(): void {
+    // 同样非阻塞
+    this._loadDataNonBlocking(true)
+  }
+
+  /** 非阻塞异步加载：调用后立刻 return，由内部 Promise 链在数据就绪后刷新 @State */
+  private _loadDataNonBlocking(fromReappear: boolean): void {
+    // 用 setTimeout(0) 把加载逻辑推到下一个事件循环：让当前 build 先跑
+    setTimeout(() => {
+      try {
+        // 直接调 loadData 的 async Promise 链，不 await
+        this.loadData().then(() => {
+          // 加载完成后什么都不用做：loadData 内部已经修改了 this.luggageItems（@State 会自动刷新）
+        }).catch((_e: Object) => {
+          // ignore
+        })
+      } catch (_e2) {
+        // ignore
+      }
+    }, 0)
   }
 
   async loadData() {
@@ -265,17 +289,18 @@ export struct LuggagePage {
     Row() {
       Column() {
         Text(item.isPacked ? '✅' : '⭕')
-          .fontSize(this.isSeniorMode ? 32 : 28)
-          .onClick(() => {
-            this.togglePacked(item.id)
-          })
+          .fontSize(this.isSeniorMode ? 28 : 22)
       }
-      .width(this.isSeniorMode ? 46 : 50)
+      .width(this.isSeniorMode ? 48 : 44)
+      .height(this.isSeniorMode ? 48 : 44)
       .justifyContent(FlexAlign.Center)
+      .onClick(() => {
+        this.togglePacked(item.id)
+      })
 
       Text(item.getCategoryEmoji())
-        .fontSize(this.isSeniorMode ? 36 : 32)
-        .margin({ right: this.isSeniorMode ? Constants.SPACING.SM : Constants.SPACING.MD })
+        .fontSize(this.isSeniorMode ? 30 : 24)
+        .margin({ right: this.isSeniorMode ? Constants.SPACING.SM : Constants.SPACING.SM })
 
       Column() {
         Text(item.name)
@@ -764,6 +789,7 @@ export struct LuggagePage {
                 }
                 .width('100%')
                 .opacity(this.filterCategory === catKey ? 1 : 0)
+                .enabled(this.filterCategory === catKey)
               }, (catKey: string) => catKey)
             }
             .width('100%')

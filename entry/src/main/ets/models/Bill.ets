@@ -1,3 +1,5 @@
+import { IdGenerator } from '../utils/index'
+
 /**
  * 账单数据模型
  */
@@ -21,17 +23,13 @@ export class Bill {
     date: string = '',
     note: string = ''
   ) {
-    this.id = id || this.generateId()
+    this.id = id || IdGenerator.generate(IdGenerator.PREFIX_BILL)
     this.itineraryId = itineraryId
     this.title = title
     this.amount = amount
     this.category = category
     this.date = date
     this.note = note
-  }
-  
-  private generateId(): string {
-    return 'bill_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   }
   
   getCategoryEmoji(): string {

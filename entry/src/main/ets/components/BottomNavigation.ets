@@ -19,14 +19,13 @@ export struct BottomNavigation {
   @Consume('currentShadow') currentShadow: ShadowConfig
   onTabChange: (index: number) => void = () => {}
 
+  // 5 个底部 Tab：行程、账单、行李、AI 助手、我的（景点从「我的」页面入口访问）
   private tabs: TabItem[] = [
     { emoji: Constants.EMOJI.ITINERARY, label: '行程' },
     { emoji: Constants.EMOJI.BILL, label: '账单' },
     { emoji: Constants.EMOJI.LUGGAGE, label: '行李' },
-    { emoji: Constants.EMOJI.ATTRACTION, label: '景点' },
-    { emoji: '🗺️', label: '足迹' },
-    { emoji: '📝', label: '日记' },
-    { emoji: Constants.EMOJI.ALBUM, label: '相册' }
+    { emoji: '💬', label: 'AI 助手' },
+    { emoji: '👤', label: '我的' }
   ]
 
   build() {

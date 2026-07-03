@@ -2,6 +2,7 @@
  * 空状态组件 - 可爱提示风格
  */
 import { Constants } from '../common/index'
+import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 
 @Component
 export struct EmptyState {
@@ -11,7 +12,11 @@ export struct EmptyState {
   @Prop actionText: string = ''
   @Prop isSeniorMode: boolean = false
   onAction: () => void = () => {}
-  
+
+  @Consume('currentColors') currentColors: ColorConfig
+  @Consume('currentRadius') currentRadius: RadiusConfig
+  @Consume('currentShadow') currentShadow: ShadowConfig
+
   @State private floatY: number = 0
   
   build() {
@@ -29,13 +34,13 @@ export struct EmptyState {
       
       Text(this.title)
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XXXL : Constants.FONT_SIZE.XL)
-        .fontColor(Constants.COLORS.TEXT_PRIMARY)
+        .fontColor(this.currentColors.TEXT_PRIMARY)
         .fontWeight(FontWeight.Medium)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
       
       Text(this.message)
         .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.MD)
-        .fontColor(Constants.COLORS.TEXT_SECONDARY)
+        .fontColor(this.currentColors.TEXT_SECONDARY)
         .textAlign(TextAlign.Center)
         .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.XL : Constants.SPACING.LG })
       
@@ -43,21 +48,21 @@ export struct EmptyState {
         Row() {
           Text('✨ ')
             .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.MD)
-            .fontColor(Constants.COLORS.TEXT_LIGHT)
+            .fontColor(this.currentColors.TEXT_LIGHT)
           Text(this.actionText)
             .fontSize(this.isSeniorMode ? Constants.SENIOR_FONT_SIZE.XL : Constants.FONT_SIZE.MD)
-            .fontColor(Constants.COLORS.TEXT_LIGHT)
+            .fontColor(this.currentColors.TEXT_LIGHT)
             .fontWeight(FontWeight.Medium)
         }
         .height(this.isSeniorMode ? 80 : 48)
-        .backgroundColor(Constants.COLORS.PRIMARY)
-        .borderRadius(Constants.RADIUS.LARGE)
+        .backgroundColor(this.currentColors.PRIMARY)
+        .borderRadius(this.currentRadius.LARGE)
         .padding({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.XL : Constants.SPACING.LG, right: this.isSeniorMode ? Constants.SENIOR_SPACING.XL : Constants.SPACING.LG })
         .shadow({
-          radius: Constants.SHADOW.MEDIUM.radius,
-          color: Constants.SHADOW.MEDIUM.color,
-          offsetX: 0,
-          offsetY: 4
+          radius: this.currentShadow.MEDIUM.radius,
+          color: this.currentShadow.MEDIUM.color,
+          offsetX: this.currentShadow.MEDIUM.offsetX,
+          offsetY: this.currentShadow.MEDIUM.offsetY
         })
         .onClick(() => {
           this.onAction()

@@ -1,3 +1,5 @@
+import { IdGenerator } from '../utils/index'
+
 /**
  * 心情日记模型
  */
@@ -20,15 +22,11 @@ export class MoodDiary {
     date: string = '',
     mood: 'happy' | 'excited' | 'relaxed' | 'tired' | 'sad' | 'neutral' = 'happy'
   ) {
-    this.id = id || this.generateId()
+    this.id = id || IdGenerator.generate(IdGenerator.PREFIX_DIARY)
     this.itineraryId = itineraryId
     this.date = date
     this.mood = mood
     this.emoji = this.getMoodEmoji(mood)
-  }
-
-  private generateId(): string {
-    return 'mooddiary_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   }
 
   getMoodEmoji(mood: string): string {
