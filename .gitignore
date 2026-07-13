@@ -10,3 +10,13 @@
 /.clang-tidy
 **/.test
 /.appanalyzer
+# 鸿蒙构建产物与缓存
+.hvigor/
+build/
+*.hap
+*.app
+
+# IDE本地配置
+.idea/
+*.iml
+.local
