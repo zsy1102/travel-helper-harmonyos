@@ -92,37 +92,36 @@ export struct CountdownCard {
     if (diff <= 0) {
       this.isDeparted = true
       const absDiff = Math.abs(diff)
-      const days = Math.floor(absDiff / (1000 * 60 * 60 * 24))
-      const hours = Math.floor((absDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
-      const minutes = Math.floor((absDiff % (1000 * 60 * 60)) / (1000 * 60))
-      
-      if (days > 0) {
-        this.countdown = this.isSeniorMode ? `${days}天${hours}时` : `${days}天${hours}时${minutes}分`
-      } else if (hours > 0) {
-        this.countdown = this.isSeniorMode ? `${hours}时${minutes}分` : `${hours}时${minutes}分`
-      } else {
-        this.countdown = `${minutes}分`
-      }
+      const d = Math.floor(absDiff / (1000 * 60 * 60 * 24))
+      const h = Math.floor((absDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+      const m = Math.floor((absDiff % (1000 * 60 * 60)) / (1000 * 60))
+      this.countdown = this._formatCountdownParts(d, h, m)
       return
     }
 
     this.isDeparted = false
+    const d = Math.floor(diff / (1000 * 60 * 60 * 24))
+    const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+    const s = Math.floor((diff % (1000 * 60)) / 1000)
+    this.countdown = this._formatCountdownParts(d, h, m, s)
+  }
 
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
-    const seconds = Math.floor((diff % (1000 * 60)) / 1000)
-
+  /**
+   * 格式化倒计时各段（天/时/分/秒）
+   * - 有天数：老年模式只显示到小时，普通模式到分钟
+   * - 仅有时分：两种模式都显示 时+分
+   * - 不足1分钟：入参带 seconds 则显示秒（倒计时场景），不带则显示 0分（已出发场景）
+   */
+  private _formatCountdownParts(days: number, hours: number, minutes: number, seconds?: number): string {
     if (days > 0) {
-      // 老年模式紧凑显示：去掉分钟，避免长文本截断
-      this.countdown = this.isSeniorMode ? `${days}天${hours}时` : `${days}天${hours}时${minutes}分`
+      return this.isSeniorMode ? `${days}天${hours}时` : `${days}天${hours}时${minutes}分`
     } else if (hours > 0) {
-      this.countdown = this.isSeniorMode ? `${hours}时${minutes}分` : `${hours}时${minutes}分`
+      return `${hours}时${minutes}分`
     } else if (minutes > 0) {
-      this.countdown = this.isSeniorMode ? `${minutes}分` : `${minutes}分`
-    } else {
-      this.countdown = `${seconds}秒`
+      return `${minutes}分`
     }
+    return (seconds !== undefined) ? `${seconds}秒` : `${minutes}分`
   }
 
   private formatDate(dateStr: string): string {

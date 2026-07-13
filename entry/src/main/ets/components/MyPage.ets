@@ -40,6 +40,14 @@ interface EntryCounts {
   attraction: number
 }
 
+// 入口卡片常量（只读，避免每次 build 重新创建）
+const MY_ENTRY_CARDS: MyEntryCard[] = [
+  { key: 'diary', emoji: '📝', title: '我的日记', subtitle: '心情日历 + 文字记录每一天', accent: '#FF9FB3', unit: '篇', countKey: 'diary' },
+  { key: 'album', emoji: '📸', title: '我的相册', subtitle: '旅行中的每个精彩瞬间', accent: '#9FC8FF', unit: '张', countKey: 'album' },
+  { key: 'footprint', emoji: '🗺️', title: '我的足迹', subtitle: '看看自己去过哪些城市', accent: '#B5A6F2', unit: '座', countKey: 'footprint' },
+  { key: 'attraction', emoji: '🏞️', title: '景点收藏', subtitle: '收藏景点 + AI 生成攻略', accent: '#FFB366', unit: '个', countKey: 'attraction' }
+]
+
 /**
  * 🔐 真实登录对话框：账号 + 密码（走 HTTP 真实校验）
  * 演示账号：admin / 123456 ；其他任意账号只要密码>=6位也能登录（开放体验）
@@ -214,14 +222,16 @@ export struct LoginDialog {
 
   private fontSize(key: string): number {
     const f = Constants.FONT_SIZE
-    if (key === 'XS') return f.XS
-    if (key === 'SM') return f.SM
-    if (key === 'MD') return f.MD
-    if (key === 'LG') return f.LG
-    if (key === 'XL') return f.XL
-    if (key === 'XXL') return f.XXL
-    if (key === 'XXXL') return f.XXXL
-    return 14
+    switch (key) {
+      case 'XS': return f.XS
+      case 'SM': return f.SM
+      case 'MD': return f.MD
+      case 'LG': return f.LG
+      case 'XL': return f.XL
+      case 'XXL': return f.XXL
+      case 'XXXL': return f.XXXL
+      default: return 14
+    }
   }
   private sp(v: number): number { return v }
 }
@@ -371,22 +381,14 @@ export struct MyPage {
     Stack() {
       Column() {
         if (this.myView === 'main') {
-          // ========== 我的主页 ==========
-          Scroll() {
-            Column() {
-              this._HeaderCard()
-              this._EntryCardsGrid()
-              this._FooterHint()
-            }
-            .width('100%')
-            .padding({ bottom: 40 })
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .scrollBar(BarState.Off)
-          .edgeEffect(EdgeEffect.Spring)
-          .opacity(this.transitionOpacity)
-          .animation({ duration: 180, curve: Curve.EaseOut })
+          // ========== 不使用 Scroll：内容只有 6 卡片不超过一屏，直接放在 Column ==========
+          // ========== 彻底避免 Scroll 视口大于内容时被居中而导致的顶部/底部留白 ==========
+          this._HeaderCard()
+          this._EntryCardsGrid()
+
+          // 占满剩余空间，把 _FooterHint() 向下推，紧贴底部导航栏上方
+          Blank()
+          this._FooterHint()
         } else {
           // ========== 内嵌子页：日记 / 相册 / 足迹 ==========
           Column() {
@@ -434,6 +436,13 @@ export struct MyPage {
       }
       .width('100%')
       .height('100%')
+      // 顶部留白直接设小；左右和底部保留与其他页一致的 16px
+      .padding({
+        left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD,
+        right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD,
+        top: this.isSeniorMode ? 4 : 2,
+        bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD
+      })
       .backgroundColor(this.currentColors.BG)
 
       // ========== 头像选择弹层 ==========
@@ -640,11 +649,9 @@ export struct MyPage {
       .width('100%')
     }
     .width('100%')
-    .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
+    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
     .margin({
-      top: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
-      left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
-      right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM
+      bottom: this.isSeniorMode ? 12 : 8
     })
     .backgroundColor(this.currentColors.CARD_BG)
     .borderRadius(this.currentRadius.LARGE)
@@ -662,79 +669,54 @@ export struct MyPage {
     Column() {
       ForEach(this._entryCards(), (card: MyEntryCard) => {
         Row() {
-          // ========== 左侧：大图标 + 标题/说明 ==========
+          // ========== 左侧：小图标 ==========
           Column() {
             Text(card.emoji)
-              .fontSize(this.sp(36))
-              .margin({ bottom: 6 })
-            Text(card.title)
-              .fontSize(this.fs('MD'))
-              .fontWeight(FontWeight.Bold)
-              .fontColor(this.currentColors.TEXT_PRIMARY)
+              .fontSize(this.sp(30))
+          }
+          .width(this.isSeniorMode ? 56 : 46)
+          .height(this.isSeniorMode ? 56 : 46)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+          .backgroundColor(card.accent + '22')
+          .borderRadius(this.currentRadius.MEDIUM)
+          .margin({ right: this.isSeniorMode ? 14 : 10 })
+
+          // ========== 中间：标题 + 副标题（横向在图标右侧） ==========
+          Column() {
+            Row() {
+              Text(card.title)
+                .fontSize(this.isSeniorMode ? 17 : 15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.currentColors.TEXT_PRIMARY)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+              Text(` ${this._getCountByKey(card.countKey)}${card.unit}`)
+                .fontSize(this.isSeniorMode ? 15 : 13)
+                .fontColor(this.currentColors.PRIMARY)
+                .fontWeight(FontWeight.Medium)
+                .maxLines(1)
+            }
+            .width('100%')
+
             Text(card.subtitle)
-              .fontSize(this.fs('SM'))
+              .fontSize(this.isSeniorMode ? 14 : 12)
               .fontColor(this.currentColors.TEXT_SECONDARY)
-              .margin({ top: 4 })
+              .margin({ top: 1 })
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
           }
           .alignItems(HorizontalAlign.Start)
           .layoutWeight(1)
-
-          // ========== 右侧：数量 + 进入 合并为一个胶囊（单块彩色，精致统一）==========
-          Column() {
-            // 上：数量 + 单位（白字大号，强调）
-            Row() {
-              Text(String(this._getCountByKey(card.countKey)))
-                .fontSize(this.isSeniorMode ? this.sp(28) : this.sp(24))
-                .fontWeight(FontWeight.Bold)
-                .fontColor(Color.White)
-                .maxLines(1)
-              Text(card.unit)
-                .fontSize(this.isSeniorMode ? this.fs('XS') : this.fs('XS'))
-                .fontColor(Color.White)
-                .opacity(0.85)
-                .margin({ left: 2, bottom: -2 })
-                .maxLines(1)
-            }
-
-            // 细分隔线（白透明，不引入新颜色）
-            Row()
-              .width(this.isSeniorMode ? 52 : 42)
-              .height(1)
-              .backgroundColor(Color.White)
-              .opacity(0.3)
-              .margin({ top: 6, bottom: 6 })
-
-            // 下：进入 ›（白底半透明小药丸，不新增颜色）
-            Row() {
-              Text('进入')
-                .fontSize(this.isSeniorMode ? this.fs('XS') : this.fs('XS'))
-                .fontColor(Color.White)
-                .fontWeight(FontWeight.Medium)
-                .maxLines(1)
-              Text('›')
-                .fontSize(this.sp(15))
-                .fontColor(Color.White)
-                .margin({ left: 2 })
-            }
-            .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-            .backgroundColor('#33FFFFFF')
-            .borderRadius(999)
-          }
-          .width(this.isSeniorMode ? 108 : 92)
-          .height(this.isSeniorMode ? 100 : 84)
-          .justifyContent(FlexAlign.Center)
-          .alignItems(HorizontalAlign.Center)
-          .backgroundColor(card.accent)
-          .borderRadius(this.currentRadius.XLARGE)
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
-        .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD)
-        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD })
+        .padding(this.isSeniorMode ? 12 : 9)
+        .margin({ bottom: this.isSeniorMode ? 16 : 12 })
         .backgroundColor(this.currentColors.CARD_BG)
-        .borderRadius(this.currentRadius.LARGE)
+        .borderRadius(this.currentRadius.MEDIUM)
         .shadow({
           radius: this.currentShadow.SMALL.radius,
           color: this.currentShadow.SMALL.color,
@@ -748,9 +730,9 @@ export struct MyPage {
     }
     .width('100%')
     .margin({
-      top: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD,
-      left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
-      right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM
+      top: 0,
+      left: 0,
+      right: 0
     })
   }
 
@@ -762,11 +744,11 @@ export struct MyPage {
       .fontColor(this.currentColors.TEXT_SECONDARY)
       .textAlign(TextAlign.Center)
       .width('100%')
-      .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+      .padding({ left: 20, right: 20, top: 14, bottom: 14 })
       .margin({
-        top: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD,
-        left: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM,
-        right: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM
+        top: this.isSeniorMode ? 12 : 8,
+        left: 0,
+        right: 0
       })
       .backgroundColor(this.currentColors.CARD_BG)
       .borderRadius(this.currentRadius.LARGE)
@@ -823,57 +805,48 @@ export struct MyPage {
   // ==================================================
 
   private _entryCards(): MyEntryCard[] {
-    const cards: MyEntryCard[] = [
-      { key: 'diary', emoji: '📝', title: '我的日记', subtitle: '心情日历 + 文字记录每一天', accent: '#FF9FB3', unit: '篇', countKey: 'diary' },
-      { key: 'album', emoji: '📸', title: '我的相册', subtitle: '旅行中的每个精彩瞬间', accent: '#9FC8FF', unit: '张', countKey: 'album' },
-      { key: 'footprint', emoji: '🗺️', title: '我的足迹', subtitle: '看看自己去过哪些城市', accent: '#B5A6F2', unit: '座', countKey: 'footprint' },
-      { key: 'attraction', emoji: '🏞️', title: '景点收藏', subtitle: '收藏景点 + AI 生成攻略', accent: '#FFB366', unit: '个', countKey: 'attraction' }
-    ]
-    return cards
+    return MY_ENTRY_CARDS
   }
 
   private _subViewTitle(): string {
-    if (this.myView === 'diary') return '📝 我的日记'
-    if (this.myView === 'album') return '📸 我的相册'
-    if (this.myView === 'footprint') return '🗺️ 我的足迹'
-    if (this.myView === 'attraction') return '🏞️ 景点收藏'
-    return '我的'
+    switch (this.myView) {
+      case 'diary': return '📝 我的日记'
+      case 'album': return '📸 我的相册'
+      case 'footprint': return '🗺️ 我的足迹'
+      case 'attraction': return '🏞️ 景点收藏'
+      default: return '我的'
+    }
   }
 
   private _onEntryTap(key: string): void {
     // 先淡入淡出动画，再切换
     this.transitionOpacity = 0.6
     setTimeout(() => {
-      // 标记子页已加载（之后就常驻不销毁），用显式接口，避免Record字面量
+      // 合并 loaded 标记与 myView 切换：一次 switch 完成
       const loaded: MySubLoadedFlags = {
         diary: this.subLoaded.diary,
         album: this.subLoaded.album,
         footprint: this.subLoaded.footprint,
         attraction: this.subLoaded.attraction
       }
-      if (key === 'diary') loaded.diary = true
-      else if (key === 'album') loaded.album = true
-      else if (key === 'footprint') loaded.footprint = true
-      else if (key === 'attraction') loaded.attraction = true
+      switch (key) {
+        case 'diary':     loaded.diary = true;     this.myView = 'diary';     break
+        case 'album':     loaded.album = true;     this.myView = 'album';     break
+        case 'footprint': loaded.footprint = true; this.myView = 'footprint'; break
+        case 'attraction':loaded.attraction = true;this.myView = 'attraction';break
+      }
       this.subLoaded = loaded
-      if (key === 'diary') this.myView = 'diary'
-      else if (key === 'album') this.myView = 'album'
-      else if (key === 'footprint') this.myView = 'footprint'
-      else if (key === 'attraction') this.myView = 'attraction'
       setTimeout(() => { this.transitionOpacity = 1 }, 20)
     }, 100)
   }
 
-  // 根据 countKey 获取对应的计数值（ArkTS 不支持索引访问字段）
+  // 根据 countKey 获取对应的计数值（switch 比 if 链更清晰）
   private _getCountByKey(key: 'diary' | 'album' | 'footprint' | 'attraction'): number {
-    if (key === 'diary') {
-      return this.counts.diary
-    } else if (key === 'album') {
-      return this.counts.album
-    } else if (key === 'footprint') {
-      return this.counts.footprint
-    } else {
-      return this.counts.attraction
+    switch (key) {
+      case 'diary':     return this.counts.diary
+      case 'album':     return this.counts.album
+      case 'footprint': return this.counts.footprint
+      case 'attraction':return this.counts.attraction
     }
   }
 
@@ -984,26 +957,17 @@ export struct MyPage {
 
   // ---------- 尺寸工具：普通/老年模式自动放大 ----------
   private fs(key: string): number {
-    if (this.isSeniorMode) {
-      const s = Constants.SENIOR_FONT_SIZE
-      if (key === 'XS') return s.XS
-      if (key === 'SM') return s.SM
-      if (key === 'MD') return s.MD
-      if (key === 'LG') return s.LG
-      if (key === 'XL') return s.XL
-      if (key === 'XXL') return s.XXL
-      if (key === 'XXXL') return s.XXXL
-      return 18
+    const table = this.isSeniorMode ? Constants.SENIOR_FONT_SIZE : Constants.FONT_SIZE
+    switch (key) {
+      case 'XS':   return table.XS
+      case 'SM':   return table.SM
+      case 'MD':   return table.MD
+      case 'LG':   return table.LG
+      case 'XL':   return table.XL
+      case 'XXL':  return table.XXL
+      case 'XXXL': return table.XXXL
+      default:     return this.isSeniorMode ? 18 : 14
     }
-    const f = Constants.FONT_SIZE
-    if (key === 'XS') return f.XS
-    if (key === 'SM') return f.SM
-    if (key === 'MD') return f.MD
-    if (key === 'LG') return f.LG
-    if (key === 'XL') return f.XL
-    if (key === 'XXL') return f.XXL
-    if (key === 'XXXL') return f.XXXL
-    return 14
   }
   private sp(v: number): number {
     return this.isSeniorMode ? Math.round(v * 1.25) : v

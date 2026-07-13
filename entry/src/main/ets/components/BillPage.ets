@@ -210,136 +210,172 @@ export struct BillPage {
     return this.bills.length > 0 && this.selectedIds.length === this.bills.length
   }
   
+  private sp(v: number): number { return v }
+
   @Builder
   BillCard(item: Bill) {
-    Row() {
-      Column() {
-        if (this.selectedIds.includes(item.id)) {
-          Text('✅')
-            .fontSize(this.isSeniorMode ? 26 : 22)
-        } else {
-          Text('⬜')
-            .fontSize(this.isSeniorMode ? 26 : 22)
+    Swiper() {
+      // ========== 第 1 页：卡片内容（默认显示）==========
+      Row() {
+        Column() {
+          if (this.selectedIds.includes(item.id)) {
+            Text('✅')
+              .fontSize(this.isSeniorMode ? 26 : 22)
+          } else {
+            Text('⬜')
+              .fontSize(this.isSeniorMode ? 26 : 22)
+          }
         }
-      }
-      .width(this.isSeniorMode ? 42 : 36)
-      .height(this.isSeniorMode ? 42 : 36)
-      .justifyContent(FlexAlign.Center)
-      .alignItems(HorizontalAlign.Center)
-      .margin({ right: this.isSeniorMode ? 8 : Constants.SPACING.SM })
-      .onClick(() => {
-        this.toggleSelect(item.id)
-      })
-      
-      Text(item.getCategoryEmoji())
-        .fontSize(this.isSeniorMode ? 36 : 32)
-        .margin({ right: this.isSeniorMode ? 12 : Constants.SPACING.MD })
-      
-      Column() {
-        Text(item.title)
-          .fontSize(this.isSeniorMode ? 18 : Constants.FONT_SIZE.MD)
-          .fontColor(this.currentColors.TEXT_PRIMARY)
-          .fontWeight(FontWeight.Medium)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
+        .width(this.isSeniorMode ? 42 : 36)
+        .height(this.isSeniorMode ? 42 : 36)
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .margin({ right: this.isSeniorMode ? 8 : Constants.SPACING.SM })
+        .onClick(() => {
+          this.toggleSelect(item.id)
+        })
         
-        if (this.isSeniorMode) {
-          // 老年模式：分类+日期并排一行，更小字号+紧凑间距，避免省略号
-          Row() {
-            Text(item.getCategoryName())
-              .fontSize(13)
-              .fontColor(this.currentColors.TEXT_SECONDARY)
-              .maxLines(1)
-              .layoutWeight(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-            
-            Text(item.date)
-              .fontSize(13)
-              .fontColor(this.currentColors.TEXT_SECONDARY)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .margin({ left: 4 })
+        Text(item.getCategoryEmoji())
+          .fontSize(this.isSeniorMode ? 36 : 32)
+          .margin({ right: this.isSeniorMode ? 12 : Constants.SPACING.MD })
+        
+        Column() {
+          Text(item.title)
+            .fontSize(this.isSeniorMode ? 18 : Constants.FONT_SIZE.MD)
+            .fontColor(this.currentColors.TEXT_PRIMARY)
+            .fontWeight(FontWeight.Medium)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+          
+          if (this.isSeniorMode) {
+            // 老年模式：分类+日期并排一行，更小字号+紧凑间距，避免省略号
+            Row() {
+              Text(item.getCategoryName())
+                .fontSize(13)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
+                .maxLines(1)
+                .layoutWeight(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+              
+              Text(item.date)
+                .fontSize(13)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .margin({ left: 4 })
+            }
+            .width('100%')
+            .margin({ top: 3 })
+          } else {
+            Column() {
+              Text(item.getCategoryName())
+                .fontSize(Constants.FONT_SIZE.SM)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
+                .width('100%')
+                .maxLines(1)
+              
+              Text(item.date)
+                .fontSize(Constants.FONT_SIZE.SM)
+                .fontColor(this.currentColors.TEXT_SECONDARY)
+                .width('100%')
+                .maxLines(1)
+                .margin({ top: Constants.SPACING.XS })
+            }
+            .width('100%')
+            .margin({ top: Constants.SPACING.XS })
           }
-          .width('100%')
-          .margin({ top: 3 })
-        } else {
-          Column() {
-            Text(item.getCategoryName())
-              .fontSize(Constants.FONT_SIZE.SM)
-              .fontColor(this.currentColors.TEXT_SECONDARY)
-              .width('100%')
-              .maxLines(1)
-            
-            Text(item.date)
-              .fontSize(Constants.FONT_SIZE.SM)
-              .fontColor(this.currentColors.TEXT_SECONDARY)
-              .width('100%')
-              .maxLines(1)
-              .margin({ top: Constants.SPACING.XS })
-          }
-          .width('100%')
-          .margin({ top: Constants.SPACING.XS })
         }
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-      .margin({ right: this.isSeniorMode ? 6 : 0 })
-      
-      Column() {
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+        .margin({ right: this.isSeniorMode ? 6 : 0 })
+        
+        // 右侧：只显示金额（编辑/删除按钮移到 Swiper 第 2 页，左滑露出）
         Text(`¥${item.amount.toFixed(2)}`)
           .fontSize(this.isSeniorMode ? 19 : Constants.FONT_SIZE.LG)
           .fontColor(this.currentColors.ERROR)
           .fontWeight(FontWeight.Bold)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-        
-        if (!this.isSeniorMode) {
-          Row() {
-            CuteButton({
-              text: '',
-              emoji: Constants.EMOJI.EDIT,
-              type: 'outline',
-              btnSize: 'small',
-              onBtnClick: () => {
-                this.showEditDialog(item)
-              }
-            })
-            
-            CuteButton({
-              text: '',
-              emoji: Constants.EMOJI.DELETE,
-              type: 'outline',
-              btnSize: 'small',
-              onBtnClick: () => {
-                this.confirmDelete(item.id)
-              }
-            })
-          }
-          .margin({ top: Constants.SPACING.XS })
-        }
       }
-      .alignItems(HorizontalAlign.End)
-      .constraintSize({ minWidth: this.isSeniorMode ? 76 : 90 })
+      .width('100%')
+      .height('100%')
+      .padding(this.isSeniorMode ? 14 : Constants.SPACING.MD)
+      .backgroundColor(this.selectedIds.includes(item.id) ? this.currentColors.PRIMARY_LIGHT : this.currentColors.CARD_BG)
+      .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
+      .onClick(() => {
+        if (this.isSeniorMode) {
+          if (this.editingItem?.id === item.id) {
+            this.resetForm()
+          } else {
+            this.showEditDialog(item)
+          }
+        }
+      })
+
+      // ========== 第 2 页：左滑后出现 → 编辑 + 删除操作区（完全对齐行李清单样式）==========
+      Row() {
+        Blank()
+
+        // 编辑按钮（蜡笔小新=主题色，HelloKitty=原二级色）
+        Column() {
+          Text(Constants.EMOJI.EDIT)
+            .fontSize(this.sp(20))
+          Text('编辑')
+            .fontSize(12)
+            .fontColor(Color.White)
+            .fontWeight(FontWeight.Medium)
+            .margin({ top: 2 })
+        }
+        .width(80)
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .backgroundColor(this.currentTheme === 'shinchan' ? this.currentColors.PRIMARY : this.currentColors.SECONDARY)
+        .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
+        .onClick(() => {
+          this.showEditDialog(item)
+        })
+
+        // 删除按钮（统一灰色）
+        Column() {
+          Text(Constants.EMOJI.DELETE)
+            .fontSize(this.sp(22))
+          Text('删除')
+            .fontSize(12)
+            .fontColor(Color.White)
+            .fontWeight(FontWeight.Medium)
+            .margin({ top: 2 })
+        }
+        .width(88)
+        .height('100%')
+        .margin({ left: 8 })
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .backgroundColor('#BDBDBD')
+        .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
+        .onClick(() => {
+          this.confirmDelete(item.id)
+        })
+      }
+      .width('100%')
+      .height('100%')
     }
     .width('100%')
-    .padding(this.isSeniorMode ? 14 : Constants.SPACING.MD)
-    .backgroundColor(this.selectedIds.includes(item.id) ? this.currentColors.PRIMARY_LIGHT : this.currentColors.CARD_BG)
-    .borderRadius(this.currentRadius.LARGE)
+    .height(this.isSeniorMode ? 128 : 92)
+    .index(0)
+    .loop(false)
+    .vertical(false)
+    .itemSpace(0)
+    .displayMode(SwiperDisplayMode.AutoLinear)
+    .curve(Curve.EaseOut)
+    .duration(220)
+    .indicator(false)
     .shadow({
       radius: Constants.SHADOW.SMALL.radius,
       color: Constants.SHADOW.SMALL.color,
       offsetX: 0,
       offsetY: 2
-    })
-    .onClick(() => {
-      if (this.isSeniorMode) {
-        if (this.editingItem?.id === item.id) {
-          this.resetForm()
-        } else {
-          this.showEditDialog(item)
-        }
-      }
     })
   }
   
@@ -643,7 +679,7 @@ export struct BillPage {
       .width('100%')
       .height('100%')
       .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
-      .key(this.themeRefreshKey.toString())
+      .id(this.themeRefreshKey.toString())
       
       if (this.showAddDialog || this.isEditing) {
         Column() {

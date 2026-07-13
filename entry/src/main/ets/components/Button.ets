@@ -34,49 +34,46 @@ export struct CuteButton {
   @State private isPressed: boolean = false
   
   private getButtonStyle(): ButtonStyle {
-    if (this.type === 'primary') {
-      return {
-        bgColor: this.currentColors.PRIMARY,
-        textColor: this.currentColors.TEXT_LIGHT,
-        borderColor: this.currentColors.PRIMARY_DARK
-      }
-    } else if (this.type === 'secondary') {
-      return {
-        bgColor: this.currentColors.SECONDARY,
-        textColor: this.currentColors.TEXT_LIGHT,
-        borderColor: this.currentColors.SECONDARY_DARK
-      }
-    } else if (this.type === 'danger') {
-      return {
-        bgColor: this.currentColors.ERROR,
-        textColor: this.currentColors.TEXT_LIGHT,
-        borderColor: this.currentColors.ERROR
-      }
-    } else {
-      return {
-        bgColor: 'transparent',
-        textColor: this.currentColors.PRIMARY,
-        borderColor: this.currentColors.PRIMARY
-      }
+    switch (this.type) {
+      case 'primary':
+        return {
+          bgColor: this.currentColors.PRIMARY,
+          textColor: this.currentColors.TEXT_LIGHT,
+          borderColor: this.currentColors.PRIMARY_DARK
+        }
+      case 'secondary':
+        return {
+          bgColor: this.currentColors.SECONDARY,
+          textColor: this.currentColors.TEXT_LIGHT,
+          borderColor: this.currentColors.SECONDARY_DARK
+        }
+      case 'danger':
+        return {
+          bgColor: this.currentColors.ERROR,
+          textColor: this.currentColors.TEXT_LIGHT,
+          borderColor: this.currentColors.ERROR
+        }
+      default: // outline
+        return {
+          bgColor: 'transparent',
+          textColor: this.currentColors.PRIMARY,
+          borderColor: this.currentColors.PRIMARY
+        }
     }
   }
   
   private getSizeStyle(): SizeStyle {
     if (this.isSeniorMode) {
-      if (this.btnSize === 'small') {
-        return { height: 56, fontSize: Constants.SENIOR_FONT_SIZE.MD, padding: Constants.SENIOR_SPACING.MD }
-      } else if (this.btnSize === 'medium') {
-        return { height: 72, fontSize: Constants.SENIOR_FONT_SIZE.LG, padding: Constants.SENIOR_SPACING.LG }
-      } else {
-        return { height: 88, fontSize: Constants.SENIOR_FONT_SIZE.XL, padding: Constants.SENIOR_SPACING.LG }
+      switch (this.btnSize) {
+        case 'small':  return { height: 56, fontSize: Constants.SENIOR_FONT_SIZE.MD, padding: Constants.SENIOR_SPACING.MD }
+        case 'medium': return { height: 72, fontSize: Constants.SENIOR_FONT_SIZE.LG, padding: Constants.SENIOR_SPACING.LG }
+        default:       return { height: 88, fontSize: Constants.SENIOR_FONT_SIZE.XL, padding: Constants.SENIOR_SPACING.LG }
       }
     }
-    if (this.btnSize === 'small') {
-      return { height: 32, fontSize: Constants.FONT_SIZE.SM, padding: Constants.SPACING.SM }
-    } else if (this.btnSize === 'medium') {
-      return { height: 44, fontSize: Constants.FONT_SIZE.MD, padding: Constants.SPACING.MD }
-    } else {
-      return { height: 56, fontSize: Constants.FONT_SIZE.LG, padding: Constants.SPACING.LG }
+    switch (this.btnSize) {
+      case 'small':  return { height: 32, fontSize: Constants.FONT_SIZE.SM, padding: Constants.SPACING.SM }
+      case 'medium': return { height: 44, fontSize: Constants.FONT_SIZE.MD, padding: Constants.SPACING.MD }
+      default:       return { height: 56, fontSize: Constants.FONT_SIZE.LG, padding: Constants.SPACING.LG }
     }
   }
   

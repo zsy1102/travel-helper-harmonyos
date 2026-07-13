@@ -28,6 +28,17 @@ interface MoodOption {
   name: string
 }
 
+// 文件级常量：心情 → emoji 映射（避免每次 getMoodEmoji 调用都新建 Record）
+const MOOD_EMOJI_MAP: Record<string, string> = {
+  'happy': '😊',
+  'excited': '🎉',
+  'relaxed': '😌',
+  'tired': '😴',
+  'sad': '😢',
+  'neutral': '😐'
+}
+const DEFAULT_MOOD_EMOJI: string = '😊'
+
 @Component
 export struct MoodDiaryPage {
   @Prop isSeniorMode: boolean = false
@@ -101,15 +112,7 @@ export struct MoodDiaryPage {
   }
 
   private getMoodEmoji(mood: string): string {
-    const emojiMap: Record<string, string> = {
-      'happy': '😊',
-      'excited': '🎉',
-      'relaxed': '😌',
-      'tired': '😴',
-      'sad': '😢',
-      'neutral': '😐'
-    }
-    return emojiMap[mood] || '😊'
+    return MOOD_EMOJI_MAP[mood] || DEFAULT_MOOD_EMOJI
   }
 
   private resetForm(): void {

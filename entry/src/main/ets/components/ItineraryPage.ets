@@ -10,11 +10,10 @@ import { ColorConfig, RadiusConfig, ShadowConfig } from '../utils/ThemeManager'
 @Component
 export struct ItineraryPage {
   @Prop isSeniorMode: boolean = false
-  @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @Prop currentTheme: ThemeType = 'hellokitty'
   @Consume('currentColors') currentColors: ColorConfig
   @Consume('currentRadius') currentRadius: RadiusConfig
   @Consume('currentShadow') currentShadow: ShadowConfig
-  @State private themeRefreshKey: number = 0
   @State itineraries: Itinerary[] = []
   @State isEditing: boolean = false
   @State editingItem: Itinerary | null = null
@@ -43,10 +42,6 @@ export struct ItineraryPage {
   })
   
   @State deleteItemId: string = ''
-  
-  onThemeChange() {
-    this.themeRefreshKey++
-  }
   
   async aboutToAppear() {
     await this.loadData()
@@ -131,12 +126,8 @@ export struct ItineraryPage {
       Row() {
         Text(Constants.EMOJI.ITINERARY)
           .fontSize(this.isSeniorMode ? 48 : 32)
-        Blank()
-        Text(Constants.EMOJI.LOCATION)
-          .fontSize(this.isSeniorMode ? 36 : 24)
       }
       .width('100%')
-      .justifyContent(FlexAlign.SpaceBetween)
       .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.SM })
       
       Text(item.title)

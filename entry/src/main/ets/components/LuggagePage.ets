@@ -17,11 +17,10 @@ interface LuggageCategoryItem {
 @Component
 export struct LuggagePage {
   @Prop isSeniorMode: boolean = false
-  @Prop @Watch('onThemeChange') currentTheme: ThemeType = 'hellokitty'
+  @Prop currentTheme: ThemeType = 'hellokitty'
   @Consume('currentColors') currentColors: ColorConfig
   @Consume('currentRadius') currentRadius: RadiusConfig
   @Consume('currentShadow') currentShadow: ShadowConfig
-  @State private themeRefreshKey: number = 0
   @State luggageItems: LuggageItem[] = []
   @State isEditing: boolean = false
   @State editingItem: LuggageItem | null = null
@@ -63,10 +62,6 @@ export struct LuggagePage {
     { value: 'other', emoji: '📦', label: '其他' }
   ]
 
-  onThemeChange() {
-    this.themeRefreshKey++
-  }
-
   /**
    * ⚠️ 修复：aboutToAppear 绝对不能用 async + await loadData() 阻塞
    * —— 否则会导致：组件创建后 1-2 秒才 first render（因为 aboutToAppear 执行完才会 build），切换卡顿
@@ -81,6 +76,8 @@ export struct LuggagePage {
     // 同样非阻塞
     this._loadDataNonBlocking(true)
   }
+
+  private sp(v: number): number { return v }
 
   /** 非阻塞异步加载：调用后立刻 return，由内部 Promise 链在数据就绪后刷新 @State */
   private _loadDataNonBlocking(fromReappear: boolean): void {
@@ -286,36 +283,39 @@ export struct LuggagePage {
 
   @Builder
   LuggageCard(item: LuggageItem) {
-    Row() {
-      Column() {
-        Text(item.isPacked ? '✅' : '⭕')
-          .fontSize(this.isSeniorMode ? 28 : 22)
-      }
-      .width(this.isSeniorMode ? 48 : 44)
-      .height(this.isSeniorMode ? 48 : 44)
-      .justifyContent(FlexAlign.Center)
-      .onClick(() => {
-        this.togglePacked(item.id)
-      })
+    Swiper() {
+      // ========== 第 1 页：卡片内容（默认显示，卡片）==========
+      Row() {
+        Column() {
+          Text(item.isPacked ? '✅' : '⭕')
+            .fontSize(this.isSeniorMode ? 28 : 22)
+        }
+        .width(this.isSeniorMode ? 48 : 44)
+        .height(this.isSeniorMode ? 48 : 44)
+        .justifyContent(FlexAlign.Center)
+        .onClick(() => {
+          this.togglePacked(item.id)
+        })
 
-      Text(item.getCategoryEmoji())
-        .fontSize(this.isSeniorMode ? 30 : 24)
-        .margin({ right: this.isSeniorMode ? Constants.SPACING.SM : Constants.SPACING.SM })
-
-      Column() {
-        Text(item.name)
-          .fontSize(this.isSeniorMode ? 20 : Constants.FONT_SIZE.MD)
-          .fontColor(item.isPacked ? this.currentColors.TEXT_SECONDARY : this.currentColors.TEXT_PRIMARY)
-          .fontWeight(FontWeight.Medium)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-          .decoration({ type: item.isPacked ? TextDecorationType.LineThrough : TextDecorationType.None })
+        Text(item.getCategoryEmoji())
+          .fontSize(this.isSeniorMode ? 32 : 28)
+          .margin({ right: this.isSeniorMode ? 14 : 10 })
 
         Column() {
+          // 标题：物品名
+          Text(item.name)
+            .fontSize(this.isSeniorMode ? 21 : 17)
+            .fontColor(item.isPacked ? this.currentColors.TEXT_SECONDARY : this.currentColors.TEXT_PRIMARY)
+            .fontWeight(FontWeight.Medium)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+            .decoration({ type: item.isPacked ? TextDecorationType.LineThrough : TextDecorationType.None })
+
+          // 分类 + 数量（同一行，但间距放松）
           Row() {
             Text(item.getCategoryName())
-              .fontSize(this.isSeniorMode ? 14 : Constants.FONT_SIZE.SM)
+              .fontSize(this.isSeniorMode ? 16 : 13)
               .fontColor(this.currentColors.TEXT_SECONDARY)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -323,63 +323,97 @@ export struct LuggagePage {
 
             if (item.quantity > 1) {
               Text(` × ${item.quantity}`)
-                .fontSize(this.isSeniorMode ? 14 : Constants.FONT_SIZE.SM)
+                .fontSize(this.isSeniorMode ? 16 : 13)
                 .fontColor(this.currentColors.PRIMARY)
                 .fontWeight(FontWeight.Medium)
+                .margin({ left: 8 })
             }
           }
           .width('100%')
+          .margin({ top: this.isSeniorMode ? 8 : 5 })
 
+          // 备注（独立行）
           if (item.note) {
             Text(`备注：${item.note}`)
-              .fontSize(this.isSeniorMode ? 13 : Constants.FONT_SIZE.SM)
+              .fontSize(this.isSeniorMode ? 15 : 12)
               .fontColor(this.currentColors.TEXT_SECONDARY)
               .maxLines(2)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
-              .margin({ top: this.isSeniorMode ? Constants.SPACING.XS : Constants.SPACING.XS })
+              .margin({ top: this.isSeniorMode ? 6 : 4 })
           }
         }
-        .width('100%')
-        .margin({ top: this.isSeniorMode ? Constants.SPACING.XS : Constants.SPACING.XS })
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
+      .width('100%')
+      .height('100%')
+      .padding(this.isSeniorMode ? 16 : 9)
+      .backgroundColor(item.isPacked ? this.currentColors.SUCCESS : this.currentColors.CARD_BG)
+      .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.MEDIUM)
+      .opacity(item.isPacked ? 0.7 : 1)
+      .onClick(() => {
+        this.showEditDialog(item)
+      })
 
-      if (!this.isSeniorMode) {
-        Row() {
-          CuteButton({
-            text: '',
-            emoji: Constants.EMOJI.EDIT,
-            type: 'outline',
-            btnSize: 'small',
-            onBtnClick: () => {
-              this.showEditDialog(item)
-            }
-          })
+      // ========== 第 2 页：左滑后出现 → 删除操作区 ==========
+      Row() {
+        Blank()
 
-          CuteButton({
-            text: '',
-            emoji: Constants.EMOJI.DELETE,
-            type: 'outline',
-            btnSize: 'small',
-            onBtnClick: () => {
-              this.confirmDelete(item.id)
-            }
-          })
+        // 编辑按钮（蜡笔小新=主题色，HelloKitty=原二级色）
+        Column() {
+          Text(Constants.EMOJI.EDIT)
+            .fontSize(this.sp(20))
+          Text('编辑')
+            .fontSize(12)
+            .fontColor(Color.White)
+            .fontWeight(FontWeight.Medium)
+            .margin({ top: 2 })
         }
+        .width(80)
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .backgroundColor(this.currentTheme === 'shinchan' ? this.currentColors.PRIMARY : this.currentColors.SECONDARY)
+        .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.MEDIUM)
+        .onClick(() => {
+          this.showEditDialog(item)
+        })
+
+        // 删除按钮（统一灰色）
+        Column() {
+          Text(Constants.EMOJI.DELETE)
+            .fontSize(this.sp(22))
+          Text('删除')
+            .fontSize(12)
+            .fontColor(Color.White)
+            .fontWeight(FontWeight.Medium)
+            .margin({ top: 2 })
+        }
+        .width(88)
+        .height('100%')
+        .margin({ left: 8 })
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .backgroundColor('#BDBDBD')
+        .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.MEDIUM)
+        .onClick(() => {
+          this.confirmDelete(item.id)
+        })
       }
+      .width('100%')
+      .height('100%')
     }
     .width('100%')
-    .padding(this.isSeniorMode ? Constants.SPACING.MD : Constants.SPACING.SM)
-    .backgroundColor(item.isPacked ? this.currentColors.SUCCESS : this.currentColors.CARD_BG)
-    .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.MEDIUM)
-    .opacity(item.isPacked ? 0.7 : 1)
-    .onClick(() => {
-      if (this.isSeniorMode) {
-        this.showEditDialog(item)
-      }
-    })
+    .height(this.isSeniorMode ? 128 : 92)
+    .index(0)
+    .loop(false)
+    .vertical(false)
+    .itemSpace(0)
+    .displayMode(SwiperDisplayMode.AutoLinear)
+    .curve(Curve.EaseOut)
+    .duration(220)
+    .indicator(false)
   }
 
   // ===== 分类筛选栏 Builder =====
@@ -495,7 +529,7 @@ export struct LuggagePage {
     .width('100%')
     .backgroundColor(this.currentColors.CARD_BG)
     .borderRadius(this.isSeniorMode ? this.currentRadius.MEDIUM : this.currentRadius.LARGE)
-    .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+    .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : 8 })
   }
 
   @Builder
@@ -747,10 +781,10 @@ export struct LuggagePage {
               .margin({ top: Constants.SPACING.XS })
             }
             .width('100%')
-            .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD)
+            .padding(this.isSeniorMode ? Constants.SENIOR_SPACING.SM : 10)
             .backgroundColor(this.currentColors.INFO)
             .borderRadius(this.isSeniorMode ? this.currentRadius.LARGE : this.currentRadius.LARGE)
-            .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.MD })
+            .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : 8 })
 
             // Stack叠加所有分类的列表，通过opacity切换，布局完全稳定
             Stack({ alignContent: Alignment.Top }) {
@@ -781,7 +815,11 @@ export struct LuggagePage {
                           this.LuggageCard(item)
                         }
                         .width('100%')
-                        .margin({ bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : Constants.SPACING.SM })
+                        .margin({
+                          left: this.isSeniorMode ? 0 : 10,
+                          right: this.isSeniorMode ? 0 : 10,
+                          bottom: this.isSeniorMode ? Constants.SENIOR_SPACING.LG : 4
+                        })
                       })
                     }
                     .width('100%')

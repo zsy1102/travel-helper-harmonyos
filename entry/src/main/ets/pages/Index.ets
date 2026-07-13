@@ -223,7 +223,12 @@ struct Index {
             })
           }
           .width('100%')
-          .padding({ left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD, right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD, top: this.isSeniorMode ? Constants.SENIOR_SPACING.SM : Constants.SPACING.SM })
+          .padding({
+            left: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD,
+            right: this.isSeniorMode ? Constants.SENIOR_SPACING.MD : Constants.SPACING.MD,
+            top: this.isSeniorMode ? 4 : 2,
+            bottom: 0
+          })
           
           Stack({ alignContent: Alignment.Center }) {
             ForEach(this.tabPageConfigs, (_cfg: TabPageConfig, idx: number) => {
