@@ -302,18 +302,20 @@ export struct AlbumPage {
       const fileName = `photo_${timestamp}.jpg`
       const sandboxPath = `${this.context.filesDir}/${fileName}`
 
-      const file = fs.openSync(uri, fs.OpenMode.READ_ONLY)
-      const stat = fs.statSync(file.fd)
-      const buffer = new ArrayBuffer(stat.size)
-      fs.readSync(file.fd, buffer)
-      fs.closeSync(file)
+      const file: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY)
+      try {
+        await fs.copyFile(file.fd, sandboxPath)
+      } finally {
+        await fs.close(file)
+      }
 
-      const destFile = fs.openSync(sandboxPath, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY)
-      fs.writeSync(destFile.fd, buffer)
-      fs.closeSync(destFile)
-
-      const imageSource = image.createImageSource(buffer)
-      const imageInfo = await imageSource.getImageInfo()
+      const imageSource: image.ImageSource = image.createImageSource(sandboxPath)
+      let imageInfo: image.ImageInfo
+      try {
+        imageInfo = await imageSource.getImageInfo()
+      } finally {
+        await imageSource.release()
+      }
 
       const photo = new Photo(
         '', '', sandboxPath, '', DateUtil.getCurrentDate(),
@@ -580,7 +582,6 @@ export struct AlbumPage {
       const photo = this.photos.find(item => item.id === id)
       if (photo) {
         this.trashPhotos.push(photo)
-        this.photoGroups = [...this.photoGroups]
       }
     }
 
